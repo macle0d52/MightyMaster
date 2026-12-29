@@ -57,6 +57,75 @@ class LiveTest(unittest.TestCase):
     def open(self, origin=editor.ORIGIN):
         return self.client.websocket_connect("ws://127.0.0.1:8769/live", headers={"origin": origin})
 
+    def test_panel_frames_and_switch_models(self):
+        from preset_transfer import panel_values
+        air = self.device.air
+        air.sync_knobs = True
+        for v in range(128):
+            air.receive(None, bytearray([128, 128, 176, 79, v]))
+        air.receive(None, bytes.fromhex("80 80 b0 50 6a"))
+        air.receive(None, bytes.fromhex("80 80 b0 51 22"))
+        air.receive(None, bytes.fromhex("80 80 b0 55 00"))
+        air.receive(None, bytes.fromhex("80 80 b0 57 55"))
+        self.assertTrue(air.queue.empty())
+        raw = bytearray(unpack(NATIVE))
+        self.assertEqual(panel_values(raw, editor.SLOTS, air.knobs),
+                         {12:100, 13:27, 17:83, 30:0, 34:67})
+        raw[11] = 2
+        self.assertNotIn(17, panel_values(raw, editor.SLOTS, air.knobs))
+        raw[11] = 10
+        self.assertNotIn(12, panel_values(raw, editor.SLOTS, air.knobs))
+        air.receive(None, bytes.fromhex("80 80 b0 31 01"))
+        air.receive(None, bytes.fromhex("80 80 b0 4f 10"))
+        self.assertFalse(air.knobs)
+
+    def test_knob_sync_no_feedback_or_stale_write(self):
+        with self.client.websocket_connect("ws://127.0.0.1:8769/live?master=25&knobs=1", headers={"origin":editor.ORIGIN}) as ws:
+            initial = ws.receive_json()
+            self.assertTrue(initial["syncKnobs"])
+            air = self.device.air
+            self.device.writes.clear()
+            def turn(data):
+                ws.portal.call(air.receive, None, bytes.fromhex(data))
+            turn("80 80 b0 4f 48")
+            self.assertEqual(ws.receive_json(), {"channel":5, "knobRevision":1, "knobs":{"12":57}})
+            turn("80 80 b0 51 22")
+            self.assertEqual(ws.receive_json()["knobs"], {"13":27})
+            self.assertEqual((air.master,air.source_level), (25,27))
+            ws.send_json({"live":initial["qr"],"knobRevision":0})
+            self.assertTrue(ws.receive_json()["staleLive"])
+            self.assertEqual(self.device.writes, [])
+            draft = bytearray(unpack(initial["qr"]))
+            draft[12:15] = bytes([57,27,39])
+            ws.send_json({"live":editor.pack(draft),"knobRevision":2})
+            self.assertEqual(ws.receive_json()["blocks"],["AMP"])
+            self.assertEqual([p[3] for p in self.device.writes],[13])
+            ws.send_json({"syncKnobs":False})
+            ws.send_json({"previewChannel":2})
+            self.assertIn("preview",ws.receive_json())
+            turn("80 80 b0 4f 61")
+            ws.send_json({"read":True})
+            check = ws.receive_json()
+            self.assertEqual(unpack(check["working"]), bytes(draft))
+            self.assertEqual(check["qr"], initial["qr"])
+            ws.send_json({"syncKnobs":True})
+            ws.send_json({"previewChannel":2})
+            ws.receive_json()
+            turn("80 80 b0 57 55")
+            self.assertEqual(ws.receive_json()["knobs"], {"34":67})
+
+    def test_knob_echo_and_invalid_messages(self):
+        air = self.device.air
+        air.sync_knobs = True
+        with patch.object(ble_probe,"perf_counter",return_value=1):
+            air.recent_writes[bytes([81,25])] = 0.9
+            air.receive(None,bytes.fromhex("80 80 b0 51 19"))
+            for data in ("80 80 b0 51 80","80 80 b0 51","80 80 b1 51 01","80 80 b0 7f 7e"):
+                air.receive(None,bytes.fromhex(data))
+            self.assertFalse(air.knobs)
+            air.receive(None,bytes.fromhex("80 80 b0 51 00"))
+            self.assertEqual(air.knobs,{81:0})
+
     def test_connect_uses_browser_master_without_default_volume_step(self):
         for master,code in [(0,0),(5,5),(25,28)]:
             self.device = FakeMidi()

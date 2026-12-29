@@ -11,6 +11,8 @@ AMP_CC = {"Gain": 79, "Contour": 79, "Level": 81, "Bass": 13, "Middle": 14,
           "Treble": 15, "Presence": 80, "Bright": 80, "Cut": 80, "MidFreq": 80}
 SWITCHES = {"Bright": (0, 127), "Contour": (0, 64, 127)}
 DEFAULT_MASTER = 25
+PANEL_CC = {79, 80, 81, 85, 87}
+ECHO_SECONDS = 0.35
 
 
 def check_master(value):
@@ -86,13 +88,34 @@ class Air:
         self.queue = asyncio.Queue(maxsize=64)
         self.snapshot = None
         self.channel_notice = asyncio.Event()
+        self.activity = asyncio.Event()
+        self.sync_knobs = False
+        self.knobs = {}
+        self.recent_writes = {}
+
+    async def write_midi(self, packet, *, response):
+        if len(packet) == 5 and packet[2] == 176 and packet[3] in PANEL_CC:
+            # Filter only a short, exact loopback, including scaled CC81 and mutes.
+            self.recent_writes[packet[3:]] = perf_counter()
+        await self.client.write_gatt_char(MIDI, packet, response=response)
 
     def receive(self, _, data):
         # A notification is a hint only. Never use its channel byte as a Level source.
         if (len(data) in (4, 5) and data[0] & 0x80 and data[1] & 0x80 and
                 ((len(data) == 5 and data[2:4] == b"\xb0\x31") or
                  (len(data) == 4 and data[2] == 0xc0)) and data[-1] < 7):
+            self.knobs.clear()
             self.channel_notice.set()
+            self.activity.set()
+            return
+        if (len(data) == 5 and data[0] & 0x80 and data[1] & 0x80 and
+                data[2] == 176 and data[3] in PANEL_CC and data[4] < 128):
+            if self.sync_knobs and not self.channel_notice.is_set():
+                sent = self.recent_writes.pop(bytes(data[3:]), None)
+                if sent is None or perf_counter() - sent > ECHO_SECONDS:
+                    # Bound the backlog to one value per knob during BLE requests.
+                    self.knobs[data[3]] = data[4]
+                    self.activity.set()
             return
         if not self.queue.full():
             self.queue.put_nowait(bytes(data))
@@ -158,8 +181,8 @@ class Air:
 
     async def silence_level(self):
         self.source_level = None
-        await asyncio.wait_for(self.client.write_gatt_char(
-            MIDI, amp_packet("Level", 0), response=True), 3)
+        await asyncio.wait_for(self.write_midi(
+            amp_packet("Level", 0), response=True), 3)
 
     async def select_channel(self, channel, *, playback=None):
         """Recall a verified slot. A save destination stays muted until transfer."""
@@ -169,7 +192,7 @@ class Air:
             raise AirError("Invalid channel snapshot.")
         select = bytes([128, 128, 176, 49, channel])
         level = amp_packet("Level", playback[11] if playback is not None else 0, self.master)
-        write = self.client.write_gatt_char
+        write = self.write_midi
         if playback is None:
             await self.silence_level()
         self.source_level = None
@@ -177,8 +200,8 @@ class Air:
             # Like Mightier Amp on Plug/Air, submit two separate writes in order.
             # No GATT response, probe, scheduler delay or UI round trip between CCs.
             async with asyncio.timeout(3):
-                await write(MIDI, select, response=False)
-                await write(MIDI, level, response=False)
+                await write(select, response=False)
+                await write(level, response=False)
             for attempt in range(5):
                 if await self.selected() == channel:
                     break
@@ -187,7 +210,7 @@ class Air:
                 await asyncio.sleep(0.05)
             # An unacknowledged pair cannot guarantee delivery. Reassert Level
             # once selection is confirmed, even on amps that send no notification.
-            await asyncio.wait_for(write(MIDI, level, response=True), 3)
+            await asyncio.wait_for(write(level, response=True), 3)
             if playback is not None:
                 actual = await self.read_channel(channel)
                 if actual != playback or await self.selected() != channel:
@@ -212,7 +235,7 @@ class Air:
 
     async def drums(self, settings):
         for packet in drum_packets(settings):
-            await asyncio.wait_for(self.client.write_gatt_char(MIDI, packet, response=True), 3)
+            await asyncio.wait_for(self.write_midi(packet, response=True), 3)
 
     async def adjust(self, name, value):
         packet = amp_packet(name, value, self.master)
@@ -227,9 +250,9 @@ class Air:
         if name != "Level" and self.source_level is None:
             level = self.snapshot[1][11]
             first = amp_packet("Level", level, self.master)
-            await asyncio.wait_for(self.client.write_gatt_char(MIDI, first, response=True), 3)
+            await asyncio.wait_for(self.write_midi(first, response=True), 3)
             self.source_level = level
-        await asyncio.wait_for(self.client.write_gatt_char(MIDI, packet, response=True), 3)
+        await asyncio.wait_for(self.write_midi(packet, response=True), 3)
         if name == "Level":
             self.source_level = value
         return dict(checkMs=round((checked-start)*1000, 1),

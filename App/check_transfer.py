@@ -19,11 +19,97 @@ def enable_knob_keys(page):
     page.click("#settings .close")
 
 
+def check_knob_sync(page, ws, device):
+    """Feed real-format BLE packets through the server and into Chrome."""
+    from playwright.sync_api import expect
+    errors, sockets = [], []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.set_default_timeout(4500)
+
+    def route(socket):
+        sockets.append(socket)
+        snapshot = ws.receive_json()
+        snapshot["channelPreview"] = False
+        socket.send(json.dumps(snapshot))
+
+        def relay(text):
+            command = json.loads(text)
+            ws.send_json(command)
+            if "syncKnobs" not in command:
+                socket.send(json.dumps(ws.receive_json()))
+        socket.on_message(relay)
+
+    def turn(cc, value):
+        ws.portal.call(device.air.receive, None, bytes([128,128,176,cc,value]))
+        # A preview acts as a barrier so a dropped event fails instead of hanging.
+        ws.send_json({"previewChannel":2})
+        event = ws.receive_json()
+        assert "knobs" in event, event
+        assert ws.receive_json()["previewChannel"] == 2
+        sockets[0].send(json.dumps(event))
+
+    page.route_web_socket("**/live*", route)
+    page.goto(editor.ORIGIN + "/?ref=master-of-puppets")
+    page.wait_for_selector("#verified.ready")
+    assert page.is_checked("#syncKnobs")
+    page.click("#connect")
+    page.wait_for_selector("#arm:enabled")
+    device.writes.clear()
+    gain = page.locator("#param12")
+    initial = gain.input_value()
+    original = page.evaluate("encode(base)")
+    turn(79, 25)
+    turn(79, 72)
+    expect(gain).to_have_value("57")
+    page.wait_for_selector("#verified.ready")
+    assert page.evaluate("encode(base)") == original
+    assert page.evaluate("dirty() && undo.length === 1")
+    page.click("#undo")
+    expect(gain).to_have_value(initial)
+    page.click("#redo")
+    expect(gain).to_have_value("57")
+    page.click("#arm")
+    turn(80, 106)
+    expect(page.locator("#param17")).to_have_value("83")
+    turn(81, 34)
+    expect(page.locator("#param13")).to_have_value("27")
+    assert page.input_value("#master") == "25"
+    turn(87, 85)
+    page.click('[data-slot="RVB"]')
+    expect(page.locator("#param34")).to_have_value("67")
+    assert page.evaluate("draft[31]===base[31]")
+    page.wait_for_selector("#verified.ready")
+    assert device.writes == [], device.writes
+    page.click('[data-slot="AMP"]')
+    page.fill("#param14","39")
+    page.press("#param14","Enter")
+    page.wait_for_selector(".deliveryLine[aria-busy=true]",state="detached")
+    assert [p[3] for p in device.writes] == [13], device.writes
+    page.click("#arm")
+    page.click("#openSettings")
+    page.uncheck("#syncKnobs")
+    page.keyboard.press("Escape")
+    # Wait for the transport setting instead of relying on a fixed delay.
+    for _ in range(50):
+        if not device.air.sync_knobs:
+            break
+        page.wait_for_timeout(20)
+    assert not device.air.sync_knobs
+    ws.portal.call(device.air.receive, None, bytes.fromhex("80 80 b0 4f 11"))
+    expect(gain).to_have_value("57")
+    page.click("#reset")
+    page.reload()
+    page.wait_for_selector("#verified.ready")
+    assert not page.is_checked("#syncKnobs")
+    assert not errors, errors
+    page.close()
+
+
 def check_physical(page, ws, device):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     def route(socket):
-        assert socket.url.endswith("/live?master=5")
+        assert socket.url.endswith("/live?master=5&knobs=1")
         socket.send(json.dumps(ws.receive_json()))
         def relay(text):
             ws.send_json(json.loads(text))
@@ -124,7 +210,7 @@ def check(page, ws, device):
     page.on("pageerror", lambda e: errors.append(str(e)))
     previews=[]
     def route(socket):
-        assert socket.url.endswith("/live?master=10")
+        assert socket.url.endswith("/live?master=10&knobs=1")
         socket.send(json.dumps(ws.receive_json()))
         def relay(text):
             message = json.loads(text)
@@ -502,13 +588,19 @@ if __name__ == "__main__":
           TestClient(editor.app) as client,
           sync_playwright() as pw):
         browser=pw.chromium.launch(channel="chrome",headless=True)
-        with client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=5",
+        with client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=5&knobs=1",
                                       headers={"origin":editor.ORIGIN}) as ws:
             check_physical(browser.new_page(),ws,device)
         device.writes.clear()
         device.air = editor.ble_probe.Air(device)
-        with client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=10",
+        with client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=10&knobs=1",
                                       headers={"origin":editor.ORIGIN}) as ws:
             check(browser.new_page(),ws,device)
+        # The transfer scenario overwrites its amp model. Start on Dual Rect here.
+        panel = FakeMidi()
+        with (patch.object(editor.ble_probe, "connect", panel.connect),
+              client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=25&knobs=1",
+                                       headers={"origin":editor.ORIGIN}) as ws):
+            check_knob_sync(browser.new_page(), ws, panel)
         browser.close()
-        print("Simulated channel transfer OK")
+        print("Simulated channel transfer and knob sync OK")

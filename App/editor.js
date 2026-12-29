@@ -283,7 +283,7 @@ function knob(p){
  dial.setAttribute('role','slider');dial.setAttribute('aria-label',p.name+' knob');dial.setAttribute('aria-valuemin','0');dial.setAttribute('aria-valuemax',input.max);
  dial.setAttribute('aria-disabled',String(locked()));input.disabled=locked();
  configureKnob(dial);
- dial.title=knobHint;
+ dial.title=knobHint+' Double-click to reset.';
  dial.innerHTML=dialFace();
  const field=make('div','knobField');
  field.append(input);
@@ -312,15 +312,17 @@ function knob(p){
  }
  input.onchange=()=>{if(input.value==='')paint();else update(input.valueAsNumber)};
  input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){paint();input.blur()}};
+ input.addEventListener('ampknob',paint);
  let drag;
  dial.onpointerdown=e=>{
   if(locked()||e.button!==0||drag)return;
   e.preventDefault();
   if(knobKeys.checked)dial.focus({preventScroll:true});
+  input.dataset.dragging='true';
   dial.setPointerCapture(e.pointerId);drag={y:e.clientY,value:val(),d:draft.slice(),id:e.pointerId}
  };
  dial.onpointermove=e=>{if(drag&&e.pointerId===drag.id)update(dragValue(drag,e,1.45),false)};
- dial.onlostpointercapture=()=>{if(drag){remember(drag.d);drag=null;live?.finishKnob();status()}};
+ dial.onlostpointercapture=()=>{if(drag){delete input.dataset.dragging;remember(drag.d);drag=null;live?.finishKnob();status()}};
  dial.ondblclick=()=>update(bytes(card.qr)[k]);
  dial.onwheel=e=>{if(locked())return;e.preventDefault();update(stepValue(-Math.sign(e.deltaY)*(e.shiftKey?1:2)))};
  dial.onkeydown=e=>{
@@ -614,6 +616,19 @@ function liveControl(){
   panel.hidden=true;return
  }
  let socket=null, preset=null, armed=false, flight=null, samples=[], timer=null;
+ const syncKnobs=$('syncKnobs'), syncKey='mightyMaster.syncKnobs';
+ let knobRevision, lastTurn=null;
+ try{syncKnobs.checked=localStorage.getItem(syncKey)!=='off'}catch{}
+ function setKnobSync(){
+  if(knobRevision!==undefined&&socket?.readyState===WebSocket.OPEN)
+   socket.send(JSON.stringify({syncKnobs:syncKnobs.checked}))
+ }
+ syncKnobs.onchange=()=>{
+  lastTurn=null;
+  setKnobSync();
+  try{localStorage.setItem(syncKey,syncKnobs.checked?'on':'off')}
+  catch{notify('This setting applies to this tab only.')}
+ };
  const timingKey='guitarTone.showTiming', showTiming=$('showTiming');
  $('openSettings').hidden=false;
  $('openSettings').onclick=()=>$('settings').showModal();
@@ -782,7 +797,7 @@ function liveControl(){
   if(operation==='Saving channel…'&&reason.startsWith('Connection closed'))reason+=' Save and volume uncertain. Keep the guitar muted and check the amp.';
   if(operation.startsWith('Switching amp')&&reason.startsWith('Connection closed'))reason+=' Channel and volume uncertain. Mute the guitar and check the amp.';
   finish();audition=linked=null;
-  confirmed=masterFlight=null;
+  confirmed=masterFlight=null;knobRevision=undefined;lastTurn=null;
   const old=socket;socket=null;flight=null;preset=null;disable();old?.close();
   panel.classList.remove('online');$('liveBody').hidden=true;
   connect.classList.add('primary');connect.textContent='Connect';state.textContent=reason
@@ -792,7 +807,7 @@ function liveControl(){
   if(!armed||flight||masterFlight!==null||!pending||socket?.readyState!==WebSocket.OPEN)return;
   if(acknowledged&&same(pending.patch,acknowledged)){pending=null;progress();return}
   flight=pending;pending=null;
-  socket.send(JSON.stringify({live:encode(flight.patch)}))
+  socket.send(JSON.stringify({live:encode(flight.patch),knobRevision}))
  }
  function send(){
   if(!armed||!eligible())return;
@@ -801,6 +816,41 @@ function liveControl(){
   pending={patch:data().slice(),start:showTiming.checked?performance.now():null};
   progress();
   if(!flight&&!timer)timer=setTimeout(flush,20)
+ }
+ function followKnobs(msg){
+  if(!preset||msg.channel!==preset.channel||msg.knobRevision<=knobRevision)return;
+  knobRevision=msg.knobRevision;
+  if(ticket){
+   finish();
+   notify('Amp knobs changed. Review the preset before saving again.')
+  }
+  const before=draft.slice(), now=performance.now();
+  const following=syncKnobs.checked&&eligible()&&!locked()&&!operation;
+  const changed=[];
+  for(const [key,value] of Object.entries(msg.knobs)){
+   const k=Number(key), modelKey=k===34?32:k===30?27:11;
+   const input=$('param'+k);
+   const editing=input&&(input.dataset.dragging||input===document.activeElement&&input.valueAsNumber!==draft[k]);
+   const apply=following&&draft[modelKey]===acknowledged[modelKey]&&!editing;
+   acknowledged[k]=value;
+   if(audition)audition[k]=value;
+   if(!apply){
+    // Keep unrelated drafts and the original A view intact.
+    if(armed)disable();
+    continue
+   }
+   if(pending)pending.patch[k]=value;
+   if(draft[k]===value)continue;
+   draft[k]=value;changed.push(k);
+   input?.dispatchEvent(new Event('ampknob'))
+  }
+  if(!changed.length){progress();return}
+  // Collapse a continuous turn into one undo step, but keep other edits separate.
+  const keys=changed.join(',');
+  if(!lastTurn||lastTurn.card!==card||lastTurn.keys!==keys||now-lastTurn.time>350||
+     lastTurn.undo!==undo.at(-1)||!same(lastTurn.after,before))remember(before);
+  lastTurn={card,keys,time:now,undo:undo.at(-1),after:draft.slice()};
+  status();QR()
  }
  function reportTiming(msg){
   const elapsed=performance.now()-flight.start;
@@ -1049,7 +1099,7 @@ function liveControl(){
  connect.onclick=()=>{
   if(socket){disconnect();return}
   connect.classList.remove('primary');state.textContent='Disconnected';connect.textContent='Cancel';
-  const ws=socket=new WebSocket('ws://'+location.host+'/live?master='+master.valueAsNumber);
+  const ws=socket=new WebSocket('ws://'+location.host+'/live?master='+master.valueAsNumber+'&knobs='+(syncKnobs.checked?1:0));
   // Read the remaining slots serially so user commands can run between reads.
   let remaining=null;
   function readNextChannel(){
@@ -1067,6 +1117,13 @@ function liveControl(){
    if(socket!==ws)return;
    const msg=JSON.parse(e.data);
    if(disconnectTimer!==null&&!msg.error&&msg.drums!=='stop')return;
+   if(msg.knobs){followKnobs(msg);return}
+   if(msg.staleLive){
+    // An amp turn overtook a draft already on the wire. Re-diff only the latest edit.
+    flight=null;pending=null;
+    if(armed)send();
+    progress();return
+   }
    if(msg.saveRejected){
     finish();progress();showDelivery(msg.error);notify(msg.error);return
    }
@@ -1099,6 +1156,8 @@ function liveControl(){
     return
    }
    if(msg.qr){
+    knobRevision=msg.knobRevision;lastTurn=null;
+    if(msg.syncKnobs!==syncKnobs.checked)setKnobSync();
     if(msg.channelSelection&&(!msg.channelMaster||!msg.physicalRecall)){
      stop('Restart the Mighty Master server before switching channels.');return
     }

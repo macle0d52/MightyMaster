@@ -3,7 +3,7 @@ import asyncio
 import anyio
 import ble_probe
 import gear
-from preset_transfer import Transfer, SaveRejected
+from preset_transfer import Transfer, SaveRejected, panel_values
 import base64
 import hashlib
 import secrets
@@ -260,6 +260,8 @@ async def live(ws: WebSocket):
                 if not initial.isascii() or not initial.isdecimal() or len(initial) > 3:
                     raise ble_probe.AirError("Invalid initial Master.")
                 air.master = ble_probe.check_master(int(initial))
+            air.sync_knobs = ws.query_params.get("knobs") == "1"
+            revision = 0
             external = False
             while True:
                 saved_channel = remember(*(recalled or await air.read()))
@@ -277,13 +279,16 @@ async def live(ws: WebSocket):
                     current = saved_channel.copy()
                 snapshot = saved_channel
                 transfer = Transfer(air, SLOTS)
-                await ws.send_json({**snapshot, "master": air.master, "sourceLevel": air.source_level,
+                air.knobs.clear()
+                await ws.send_json({**snapshot, "knobRevision": revision, "syncKnobs": air.sync_knobs,
+                                    "master": air.master, "sourceLevel": air.source_level,
                                     "working": current["qr"], "supportsDrums": True, "drumEdits": True,
                                     "channelSelection": True, "channelPreview": True,
                                     "channelMaster": True, "physicalRecall": True,
                                     "switched": switched, "externalChannel": external})
                 external = False
                 while air.client.is_connected:
+                    air.activity.clear()
                     if air.channel_notice.is_set():
                         air.channel_notice.clear()
                         actual = await air.selected()
@@ -296,19 +301,41 @@ async def live(ws: WebSocket):
                         # including zero, instead of restoring a stale preset.
                         if air.source_level is not None:
                             await air.set_master(air.master)
-                    # Wake on a physical switch without cancelling a WebSocket read.
+                    if air.knobs and not air.channel_notice.is_set():
+                        data = bytearray(unpack(current["qr"]))
+                        values = panel_values(data, SLOTS, air.knobs)
+                        air.knobs.clear()
+                        if values:
+                            # Adopt the amp's working state without writing it back.
+                            for offset, value in values.items():
+                                data[offset] = value
+                            if 13 in values:
+                                air.source_level = data[13]
+                            current["qr"] = pack(data)
+                            transfer.ticket = None
+                            if transfer.target is not None:
+                                transfer.target = bytes(data)
+                            revision += 1
+                            await ws.send_json({"knobs": values, "channel": snapshot["channel"],
+                                                "knobRevision": revision})
+                    # Wake on physical activity without cancelling a WebSocket read.
                     if incoming is None:
                         incoming = asyncio.create_task(ws.receive_json())
                     if notice is None:
-                        notice = asyncio.create_task(air.channel_notice.wait())
+                        notice = asyncio.create_task(air.activity.wait())
                     done, _ = await asyncio.wait({incoming, notice}, timeout=1,
                                                  return_when=asyncio.FIRST_COMPLETED)
                     if notice in done:
                         notice = None
-                    if incoming not in done or air.channel_notice.is_set():
+                    if incoming not in done or air.channel_notice.is_set() or air.knobs:
                         continue
                     message = incoming.result()
                     incoming = None
+                    if isinstance(message, dict) and set(message) == {"syncKnobs"}:
+                        if type(message["syncKnobs"]) is not bool:
+                            raise ble_probe.AirError("Invalid knob sync setting.")
+                        air.sync_knobs = message["syncKnobs"]
+                        continue
                     # A read-only hover must not invalidate a pending save confirmation.
                     if isinstance(message, dict) and set(message) == {"previewChannel"}:
                         index = channel_index(message["previewChannel"])
@@ -380,7 +407,11 @@ async def live(ws: WebSocket):
                         continue
                     if message == {"cancel": True}:
                         continue
-                    if isinstance(message, dict) and set(message) == {"live"}:
+                    if isinstance(message, dict) and set(message) in ({"live"}, {"live", "knobRevision"}):
+                        # A full draft sent just before an amp event must not undo that event.
+                        if message.get("knobRevision", 0) != revision:
+                            await ws.send_json({"staleLive": True, "knobRevision": revision})
+                            continue
                         data = validate(message["live"])
                         result = await transfer.edit(unpack(current["qr"]), data)
                         current = channel_card(snapshot["channel"]-1, data[2:])

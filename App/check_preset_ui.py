@@ -42,7 +42,7 @@ def check(page):
             if width == 1100:
                 knobs = page.locator("#knobs .dial").evaluate_all(
                     "els => els.map(el => [el.title, el.tabIndex])")
-                assert knobs and all(hint == "Drag up or down, or scroll. Hold Shift for fine control."
+                assert knobs and all(hint == "Drag up or down, or scroll. Hold Shift for fine control. Double-click to reset."
                                      and index == -1 for hint, index in knobs), (slot, knobs)
             heights.append(page.locator(".work").bounding_box()["height"])
             if slot=="IR":

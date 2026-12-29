@@ -3,7 +3,7 @@ import asyncio
 import secrets
 import time
 
-from ble_probe import AirError, MIDI, DEFAULT_MASTER, amp_packet
+from ble_probe import AirError, PANEL_CC, DEFAULT_MASTER, amp_packet
 
 # QR byte offsets and CC numbers, following Mightier Amp PlugAir processors.
 # AMP and IR are always active. Only switchable blocks have an enable CC.
@@ -17,6 +17,20 @@ SAVE = bytes([128,128,176,127,126])
 
 class SaveRejected(AirError):
     """A rejected save before any channel selection or write."""
+
+
+def panel_values(data, slots, events):
+    """Only continuous parameters present on the active model are eligible."""
+    values = {}
+    for i in (2, 5, 6):
+        slot = slots[i]
+        model = slot["models"][data[slot["model"]]]
+        for param in model["controls"]:
+            offset = param["offset"]
+            cc = PARAMS[i][offset]
+            if cc in PANEL_CC and cc in events and param["name"] not in RAW:
+                values[offset] = round(events[cc] * 100 / 127)
+    return values
 
 
 def groups(data, slots, master=DEFAULT_MASTER):
@@ -124,7 +138,7 @@ class Transfer:
                 checks += checked-start
                 for cc, value in group:
                     packet = bytes([128,128,176,cc,value])
-                    await asyncio.wait_for(self.air.client.write_gatt_char(MIDI, packet, response=True), 3)
+                    await asyncio.wait_for(self.air.write_midi(packet, response=True), 3)
                 writes += time.perf_counter()-checked
         except AirError:
             raise
@@ -188,23 +202,23 @@ class Transfer:
         level = self.target[13]
         original = amp_packet("Level", level, 100)
         playback = amp_packet("Level", level, self.air.master)
-        write = self.air.client.write_gatt_char
+        write = self.air.write_midi
         restoring = False
         try:
             try:
                 # Mighty Air saves the active CC81. Follow Mightier Amp's 200 ms
                 # settling interval without changing the session Master.
                 if original != playback:
-                    await asyncio.wait_for(write(MIDI, original, response=True), 3)
+                    await asyncio.wait_for(write(original, response=True), 3)
                     await asyncio.sleep(0.2)
                     await self.guard()
-                await asyncio.wait_for(write(MIDI, SAVE, response=True), 3)
+                await asyncio.wait_for(write(SAVE, response=True), 3)
                 await asyncio.sleep(0.7)
             finally:
                 if original != playback:
                     restoring = True
                     await self.guard()
-                    await asyncio.wait_for(write(MIDI, playback, response=True), 3)
+                    await asyncio.wait_for(write(playback, response=True), 3)
                     restoring = False
             channel, raw = await self.air.read()
             if channel != self.baseline[0] or not matches(self.storage_target(), bytes([11,2])+raw[:40], self.slots):

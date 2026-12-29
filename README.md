@@ -30,6 +30,22 @@ Master leaves the volume unchanged.
 Click or Tab selection and arrow keys are off by default. Enable them under
 Settings > Click knobs to use arrow keys. This setting does not affect reset.
 
+### Sync amp knobs
+
+Settings > Sync amp knobs is on by default and saved in the browser. When
+connected, moving a physical knob updates the linked B draft and its QR,
+even with Live Control off. Live Control governs edits sent from the PC.
+The app follows movement events and cannot read the starting knob positions.
+A saved channel, the A view and unrelated library presets stay unchanged.
+Undo groups a continuous turn into one edit. A hardware edit cancels a
+pending Save to Amp confirmation.
+
+Gain follows AMP Gain. Tone follows the current continuous tone parameter
+(Presence, Cut or MidFreq). Switches such as Bright and Contour are skipped.
+DLY/RVB follows the Mix control identified by the incoming message without
+changing bypass. Volume updates AMP Level directly. It can change playback
+independently of the PC Master. A later Master adjustment scales the new Level.
+
 Channel buttons recall physical amp slots. The editor applies the browser
 Master setting when connecting and switching channels. Physical recall or
 saving may briefly expose the stored Level even with Master at zero.
