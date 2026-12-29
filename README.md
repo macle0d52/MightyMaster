@@ -40,8 +40,11 @@ A saved channel, the A view and unrelated library presets stay unchanged.
 Undo groups a continuous turn into one edit. A hardware edit cancels a
 pending Save to Amp confirmation.
 
-Gain follows AMP Gain. TONE sync currently follows Presence and MidFreq
-when the amp sends CC80. Treble, Middle and the Bright switch are skipped.
+Gain follows AMP Gain. TONE follows Treble on Deluxe Rvb, Class A30 and
+Stageman, Middle on Starlift, and MidFreq on AGL and MLD. Jazz Clean and
+Twin Rvb use Bright. The editor estimates Off for MIDI values 0–63 and On
+for 64–127 using the nearest switch position. The hardware threshold is
+unverified. The remaining five models follow Presence. Contour is skipped.
 See the [TONE measurements for all 13 models](TONE_SWEEP.md).
 DLY/RVB follows the Mix control identified by the incoming message without
 changing bypass. Volume updates AMP Level directly. It can change playback

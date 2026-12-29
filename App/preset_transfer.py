@@ -3,7 +3,7 @@ import asyncio
 import secrets
 import time
 
-from ble_probe import AirError, PANEL_CC, DEFAULT_MASTER, amp_packet
+from ble_probe import AirError, PANEL_CC, DEFAULT_MASTER, TONE_CC, amp_packet
 
 # QR byte offsets and CC numbers, following Mightier Amp PlugAir processors.
 # AMP and IR are always active. Only switchable blocks have an enable CC.
@@ -19,8 +19,17 @@ class SaveRejected(AirError):
     """A rejected save before any channel selection or write."""
 
 
+# Physical TONE routing on Mighty Air 2.3. See TONE_SWEEP.md.
+TONE_BY_MODEL = {
+    "Deluxe Rvb": 15, "Class A30": 15, "Stageman": 15,
+    "Starlift": 14,
+    "Jazz Clean": 80, "Twin Rvb": 80, "Brit 800": 80, "1987 X 50": 80,
+    "Fireman HBE": 80, "Dual Rect": 80, "DIE VH4": 80, "AGL": 80, "MLD": 80,
+}
+
+
 def panel_values(data, slots, events):
-    """Only continuous parameters present on the active model are eligible."""
+    """Apply only the physical controls supported by the current model."""
     values = {}
     for i in (2, 5, 6):
         slot = slots[i]
@@ -28,7 +37,14 @@ def panel_values(data, slots, events):
         for param in model["controls"]:
             offset = param["offset"]
             cc = PARAMS[i][offset]
-            if cc in PANEL_CC and cc in events and param["name"] not in RAW:
+            if cc not in PANEL_CC or cc not in events:
+                continue
+            if cc in TONE_CC and cc != TONE_BY_MODEL.get(model["name"]):
+                continue
+            if param["name"] == "Bright":
+                # Match the editor's nearest switch position. NUX threshold unknown.
+                values[offset] = 127 if events[cc] >= 64 else 0
+            elif param["name"] not in RAW:
                 values[offset] = round(events[cc] * 100 / 127)
     return values
 

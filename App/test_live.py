@@ -72,12 +72,43 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(panel_values(raw, editor.SLOTS, air.knobs),
                          {12:100, 13:27, 17:83, 30:0, 34:67})
         raw[11] = 2
-        self.assertNotIn(17, panel_values(raw, editor.SLOTS, air.knobs))
+        self.assertEqual(panel_values(raw, editor.SLOTS, air.knobs)[17], 127)
         raw[11] = 10
         self.assertNotIn(12, panel_values(raw, editor.SLOTS, air.knobs))
         air.receive(None, bytes.fromhex("80 80 b0 31 01"))
         air.receive(None, bytes.fromhex("80 80 b0 4f 10"))
         self.assertFalse(air.knobs)
+
+    def test_physical_tone_routing(self):
+        from preset_transfer import panel_values
+        models = {
+            "Jazz Clean": (80, "Bright"), "Twin Rvb": (80, "Bright"),
+            "Deluxe Rvb": (15, "Treble"), "Stageman": (15, "Treble"),
+            "Class A30": (15, "Treble"), "Starlift": (14, "Middle"),
+            "AGL": (80, "MidFreq"), "MLD": (80, "MidFreq"),
+            "Brit 800": (80, "Presence"), "1987 X 50": (80, "Presence"),
+            "Fireman HBE": (80, "Presence"), "Dual Rect": (80, "Presence"),
+            "DIE VH4": (80, "Presence"),
+        }
+        self.assertEqual(set(models), set(editor.AMPS))
+        air = self.device.air
+        air.sync_knobs = True
+        raw = bytearray(unpack(NATIVE))
+        for name, (cc, control) in models.items():
+            with self.subTest(model=name):
+                raw[11] = editor.AMPS.index(name)
+                controls = editor.SLOTS[2]["models"][raw[11]]["controls"]
+                offset = next(p["offset"] for p in controls if p["name"] == control)
+                other = {k: 127 for k in (14, 15, 80) if k != cc}
+                self.assertEqual(panel_values(raw, editor.SLOTS, other), {})
+                air.knobs.clear()
+                for value in range(128):
+                    air.receive(None, bytes([128, 128, 176, cc, value]))
+                    expected = round(value * 100 / 127)
+                    if control == "Bright":
+                        expected = 0 if value < 64 else 127
+                    self.assertEqual(panel_values(raw, editor.SLOTS, air.knobs),
+                                     {offset: expected})
 
     def test_knob_sync_no_feedback_or_stale_write(self):
         with self.client.websocket_connect("ws://127.0.0.1:8769/live?master=25&knobs=1", headers={"origin":editor.ORIGIN}) as ws:

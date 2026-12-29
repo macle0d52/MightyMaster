@@ -11,7 +11,8 @@ AMP_CC = {"Gain": 79, "Contour": 79, "Level": 81, "Bass": 13, "Middle": 14,
           "Treble": 15, "Presence": 80, "Bright": 80, "Cut": 80, "MidFreq": 80}
 SWITCHES = {"Bright": (0, 127), "Contour": (0, 64, 127)}
 DEFAULT_MASTER = 25
-PANEL_CC = {79, 80, 81, 85, 87}
+TONE_CC = {14, 15, 80}
+PANEL_CC = {79, 81, 85, 87} | TONE_CC
 ECHO_SECONDS = 0.35
 
 

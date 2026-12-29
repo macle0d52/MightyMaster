@@ -19,7 +19,7 @@ def enable_knob_keys(page):
     page.click("#settings .close")
 
 
-def check_knob_sync(page, ws, device):
+def check_knob_sync(page, ws, device, tone=None):
     """Feed real-format BLE packets through the server and into Chrome."""
     from playwright.sync_api import expect
     errors, sockets = [], []
@@ -55,6 +55,26 @@ def check_knob_sync(page, ws, device):
     page.click("#connect")
     page.wait_for_selector("#arm:enabled")
     device.writes.clear()
+    if tone:
+        cc, offset = tone
+        original = page.evaluate("encode(base)")
+        page.click('[data-slot="AMP"]')
+        page.click("#arm")
+        control = page.locator(f"#param{offset}")
+        for raw, expected in [(64, 127), (63, 0), (127, 127), (0, 0)]:
+            turn(cc, raw)
+            if cc == 80:
+                expect(control.locator('[aria-pressed="true"]')).to_have_text("On" if expected else "Off")
+            else:
+                expected = round(raw * 100 / 127)
+                expect(control).to_have_value(str(expected))
+            assert page.evaluate(f"draft[{offset}]") == expected
+        page.wait_for_selector("#verified.ready")
+        assert page.evaluate("encode(base)") == original
+        assert not device.writes, device.writes
+        assert not errors, errors
+        page.close()
+        return
     gain = page.locator("#param12")
     initial = gain.input_value()
     original = page.evaluate("encode(base)")
@@ -602,5 +622,17 @@ if __name__ == "__main__":
               client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=25&knobs=1",
                                        headers={"origin":editor.ORIGIN}) as ws):
             check_knob_sync(browser.new_page(), ws, panel)
+        for model, cc, offset in [("Class A30", 15, 16), ("Starlift", 14, 15),
+                                  ("Jazz Clean", 80, 17), ("Twin Rvb", 80, 17)]:
+            panel = FakeMidi()
+            patch_data = bytearray(panel.patch)
+            patch_data[9] = editor.AMPS.index(model)
+            patch_data[10] = 64 if model == "Starlift" else 50
+            patch_data[15] = 0
+            panel.patch = bytes(patch_data)
+            with (patch.object(editor.ble_probe, "connect", panel.connect),
+                  client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=25&knobs=1",
+                                           headers={"origin":editor.ORIGIN}) as ws):
+                check_knob_sync(browser.new_page(), ws, panel, (cc, offset))
         browser.close()
         print("Simulated channel transfer and knob sync OK")

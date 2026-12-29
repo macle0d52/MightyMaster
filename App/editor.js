@@ -250,6 +250,16 @@ function modeControl(p){
   };
   group.append(button)
  });
+ group.addEventListener('ampknob',()=>{
+  const current=data()[k];
+  host.classList.toggle('moved',current!==base[k]);
+  note.textContent='';note.title='';
+  values.forEach((value,i)=>{
+   const button=group.children[i];
+   button.textContent=names[i];button.title='';
+   pressed(button,value===current)
+  })
+ });
  host.append(label,group,note);$('knobs').append(host)
 }
 const knobHint='Drag up or down, or scroll. Hold Shift for fine control.';
