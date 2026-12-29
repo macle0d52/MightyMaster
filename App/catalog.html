@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Mighty Master · Mighty Air</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%227%22%20fill=%22%23111827%22/%3E%3Cg%20fill=%22%23ffad50%22%3E%3Crect%20x=%224%22%20y=%224%22%20width=%2224%22%20height=%2224%22%20rx=%223%22/%3E%3Cpath%20stroke=%22%23111827%22%20stroke-width=%223%22%20d=%22M8%209h3m3%200h3m3%200h3%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2219%22%20r=%226.5%22%20fill=%22%23111827%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2219%22%20r=%222.5%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101316;color:#f4f3ee;font:15px/1.45 'Segoe UI',sans-serif;--line:#34383c;--accent:#ffb466;--dim:#a7b1b8}
+header,main{max-width:1290px;margin:auto;padding:0 3vw}header{display:flex;align-items:center;justify-content:space-between;margin:25px auto 30px}
+header b{font-size:22px;letter-spacing:-.6px}header b:before{content:'///';color:var(--accent);margin-right:10px;font-weight:900}header span,label,small,.slot{font:600 12px/1.5 Consolas,monospace;letter-spacing:1px;color:var(--dim)}
+main{display:grid;grid-template-columns: minmax(230px,26%) 1fr;gap:3vw}input,button,a{font:inherit}input,button{color:inherit;background:#1b2024;border:1px solid var(--line);border-radius:8px;padding:11px 14px;width:100%;text-align:left}input{margin:10px 0}button{cursor:pointer}button:hover{background:#252c31}button[aria-pressed=true]{color:var(--accent);background:#31271e;border-color:#86592e}button span{display:block;font-size:13px;color:var(--dim);margin-top:3px}nav{display:grid;gap:6px;max-height:calc(100vh - 190px);overflow:auto;scrollbar-color:#4d565b transparent;padding-right:6px}
+h1{font-size:clamp(26px,3vw,40px);line-height:1.13;letter-spacing:-1px;margin:8px 0 12px}p{margin:6px 0 14px;color:var(--dim)}a,small{color:var(--accent)}a{text-underline-offset:4px}article{min-width:0}.content{display:grid;grid-template-columns:1fr minmax(210px,29%);gap:22px;margin:24px 0 12px}.row{border-top:1px solid var(--line);padding:13px 0;display:grid;grid-template-columns:53px 1fr;align-items:baseline}.row b{font-size:17px}.row.off{color:var(--dim)}.row.on .slot{color:#81d6ba}.values{display:flex;flex-wrap:wrap;gap:7px 17px;font-size:14px;color:#c1c9cd;margin-top:5px}.values strong{color:white;font:600 16px Consolas}.off .values{display:none}
+em{font-style:normal;font:13px Consolas;color:var(--dim);float:right}img{width:100%;border-radius:10px;display:block;image-rendering:pixelated}aside p,footer{font-size:13px;color:var(--dim)}aside a{display:block;text-align:center;margin:10px 0 16px}.tip{padding:14px 16px;background:#1b2024;border-left:3px solid var(--accent);margin-top:17px}footer{margin:15px 0 30px}#swap{width:auto;padding:7px 12px;font-size:14px}#empty{padding:10px 0}
+@media(max-width:980px){.content{grid-template-columns:1fr}aside{max-width:290px}}
+@media(max-width:680px){header{margin:15px auto}header b{font-size:18px}main{grid-template-columns:1fr;gap:20px}nav{max-height:155px}header,main{padding:0 16px}.row{grid-template-columns:48px 1fr}.content{gap:12px}aside{margin:auto}}
+</style>
+<header><b>Mighty Master</b><span>NUX / MIGHTY AIR · V2</span></header>
+<main><section><label for="q" id="count"></label><input id="q" type="search" placeholder="Song, artist or amp…" autocomplete="off"><nav aria-label="Presets"></nav></section>
+<article aria-live="polite"><small id="artist"></small><h1></h1><p id="by"></p><button id="swap"></button>
+<div class="content"><div id="chain"></div><aside><img id="code" alt="Preset QR code"><a id="save">Save QR as PNG</a>
+<p><strong>Before you scan</strong>, open Editor in Mightier Amp and tap the arrow at the bottom. Turn down Volume and check it again after importing. AMP Level sets the volume of this preset.</p>
+<a id="link" rel="noreferrer" target="_blank">View on MightyPatches ↗</a></aside></div>
+<div class="tip" id="tip"></div>
+<footer id="foot"></footer></article></main>
+<script>
+const cards=/*CARDS*/[], el=s=>document.querySelector(s);
+const write=(s,v)=>el(s).textContent=v;
+let chosen=cards[0];
+const txt=(tag,parent,v,cls='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=v;parent.append(e);return e};
+function show(c){
+ chosen=c;
+ for(let b of el('nav').querySelectorAll('button')) b.setAttribute('aria-pressed',b.dataset.slug===c.slug);
+ write('#artist',c.artist||'MIGHTY AIR');write('h1',c.title);
+ write('#by',c.variant?'LocalAI · Experimental rhythm preset for a bridge humbucker':c.author+' · MightyPatches'+(c.duplicate?' · Same settings as “'+c.duplicate+'”':''));
+ const demo=c===cards[0]||c.slug==='local-rhythm';
+ el('#swap').hidden=!demo;write('#swap',c.variant?'Show community preset':'Compare with LocalAI');
+ el('#chain').replaceChildren();
+ for(let b of c.blocks){
+  const row=txt('div',el('#chain'),'',b.on?'row on':'row off');txt('span',row,b.slot,'slot');
+  const body=txt('div',row,'');txt('em',body,b.on?'ON':'OFF');txt('b',body,b.model);
+  const params=txt('div',body,'','values');
+  for(let [name,val] of Object.entries(b.params)){let label=txt('span',params,name+' ');txt('strong',label,val)}
+ }
+ el('#code').src=el('#save').href=c.png;el('#save').download=c.slug+'.png';el('#link').href=c.source;
+ write('#tip',c.slug==='american-idiot'?'Based on JK Crunchy Rock. Use the bridge humbucker with coil split off and standard tuning. Listen for clear chord attacks.':c.variant?'Use the bridge humbucker with coil split off. Match the volume before comparing. If soft notes cut out, try lowering Threshold from 32 to 25. If the low end sounds boomy, try Bass at 38 instead of 44.':demo?'This preset has heavily scooped mids. If the guitar gets lost in the backing track, raise Middle from 9 to 25. For a clearer pick attack, try reducing Gain.':({'T Screamer':'Keep Drive low and raise Level to tighten up the low end going into the amp.','Rose Comp':'Use Sustain to even out loud and soft notes. Match the volume with Level.','3 Band EQ':'This EQ comes before the amp, so it also changes how the amp distorts.'}[c.blocks[1].on?c.blocks[1].model:'']||'Match the volume before comparing. Start with the amp and cabinet, then switch on one effect at a time.'));
+ write('#foot','QR '+c.header.join(' / ')+' · '+(c.header[1]===1?'Early format. Check the knob settings in the app. ':'')+'Controls follow the Mightier Amp layout. Time and switches show raw preset values. IR Level is in dB. Check the settings on your amp. Catalog dated 27 Dec 2026.');
+}
+function list(){
+ const terms=el('#q').value.toLowerCase().trim().split(/\s+/);
+ const hits=cards.filter(c=>{const words=[c.artist,c.title,c.author,c.variant?'localai rhythm ритм':'',...c.blocks.filter(b=>b.on).map(b=>b.model)].join(' ').toLowerCase();return terms.every(t=>words.includes(t))});
+ el('nav').replaceChildren();write('#count','PRESETS  /  '+hits.length+' OF '+cards.length);
+ for(let c of hits){
+  const b=txt('button',el('nav'),c.title);b.dataset.slug=c.slug;txt('span',b,c.variant?'LocalAI · Rhythm':(c.artist||c.author)+' · '+c.blocks[2].model);b.onclick=()=>show(c)
+ }
+ el('article').hidden=!hits.length;
+ if(hits.length)show(hits.includes(chosen)?chosen:hits[0]);else txt('p',el('nav'),'No matches. Try part of the song title.');
+}
+el('#swap').onclick=()=>{const next=chosen.variant?cards[0]:cards[1];if(![...el('nav').children].some(x=>x.dataset.slug===next.slug)){el('#q').value='';list()}show(next)};
+el('#q').oninput=list;list();
+</script></html>

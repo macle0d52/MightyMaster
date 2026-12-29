@@ -1,0 +1,66 @@
+#gearOpen{padding:6px 12px;font-size:13px;color:var(--gold)}
+.chainHeading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chainHeading #active{font:inherit;letter-spacing:inherit}
+#gearRef.plain{color:var(--dim);font-weight:400;font-size:14px;justify-content:flex-start;padding:3px 0;text-align:left;max-width:100%}
+#gearRef:hover{color:var(--gold);text-decoration:underline}
+.modelinfo{max-width:calc(100% - 130px)}
+#gearBook,#gearPeek{background:#191c20;color:var(--fg);border:1px solid #4b5159;box-shadow:0 20px 75px #0009;border-radius:16px;overflow:hidden}
+#gearBook{width:min(1030px,95vw);max-width:none;height:min(785px,91dvh);max-height:95dvh;padding:0}
+#gearBook[open]{display:flex;flex-direction:column}
+#gearBook::backdrop{background:#06080bd9}
+.bookTop,.gearPair{display:flex;align-items:center;gap:12px}
+.bookTop{padding:11px 20px;border-bottom:1px solid var(--line)}
+#gearCount,.gearSources{color:var(--dim);font-size:12px}
+#closeBook{margin-left:auto;font-size:26px;padding:0 9px}
+.bookGrid{display:grid;grid-template-columns:minmax(250px,30%) 1fr;min-height:0;flex:1}
+.bookNav{padding:15px;display:flex;gap:10px;flex-direction:column;min-height:0;background:#131519;border-right:1px solid var(--line)}
+.bookNav input,.bookNav select{width:100%;font-size:14px;padding:10px}
+#gearList,#gearEntry{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#gearList button{display:grid;grid-template-columns:1fr auto;width:100%;gap:3px 8px;text-align:left;align-content:center;background:none;border:1px solid transparent;padding:10px;margin-bottom:3px}
+#gearList button:hover{background:#22262b}
+#gearList button[aria-current=true]{background:#33291f;border-color:#795634;color:var(--gold)}
+#gearList span{font:12px Consolas,monospace;color:var(--dim)}
+#gearList small{grid-column:1/-1;font-size:13px;color:var(--dim);font-weight:400}
+#gearEntry{padding:26px 30px;min-width:0}
+#gearBook a{color:var(--mint);text-decoration:underline;text-underline-offset:2px}
+.gearTitle span{color:var(--gear);font-size:11px}
+.gearTitle h3{font-size:30px;letter-spacing:-.7px;line-height:1.12;margin:5px 0}
+.gearAlias{color:var(--gear);font-size:17px}
+#gearEntry p,#gearPeek p{line-height:1.5;margin:12px 0}
+#gearEntry h4{font:600 12px Consolas,monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);margin:24px 0 10px}
+.gearPair{flex-wrap:wrap;gap:8px}
+.gearPair button{font-size:14px;color:var(--mint);padding:7px 12px}
+.listenNote{border-left:2px solid var(--gold);padding:4px 0 4px 14px}
+.gearKnobs{display:grid;grid-template-columns:auto 1fr;font-size:14px;margin:0}
+.gearKnobs dt,.gearKnobs dd{margin:0;border-top:1px solid var(--line);padding:10px 0}
+.gearKnobs dt{color:var(--gold);font-weight:600;padding-right:20px}
+.gearSources{margin-top:24px;padding-top:3px;border-top:1px solid var(--line)}
+#gearPeek{position:fixed;z-index:100;width:min(375px,95vw);max-height:calc(100dvh - 16px);overflow:auto;padding:17px;font-size:14px}
+.gearHistory{display:block;margin-top:4px;font-size:12px;color:var(--dim)}
+#gearPeek .gearTitle h3{font-size:22px}
+#gearPeek .gearTitle span{font-size:10px;letter-spacing:.5px}
+#gearPeek .gearAlias{font-size:14px}
+#gearPeek p{margin:7px 0}
+#gearPeek b,#gearEntry p b{color:var(--dim);margin-right:6px}
+#gearPeek button{width:100%;padding:8px;color:var(--gold);margin-top:12px}
+@media(max-width:780px){
+ #gearBook{height:95dvh}
+ .bookGrid{display:flex;flex-direction:column}
+ .bookNav{display:grid;grid-template-columns:1fr 110px;gap:6px;flex:none;padding:9px;border:none}
+ #gearList{display:flex;gap:5px;grid-column:1/-1}
+ #gearList button{min-width:150px;width:150px;font-size:13px;margin:0;padding:6px 8px}
+ #gearList small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #gearEntry{padding:16px}
+ .gearTitle h3{font-size:24px}
+ .gearAlias{font-size:15px}
+ .bookTop{padding:8px 14px}
+ #gearEntry p{font-size:14px}
+}
+@media(max-width:520px){
+ #gearOpen{font-size:12px;gap:5px;padding:6px}
+ #gearOpen svg{display:none}
+ #gearRef.plain{font-size:12px}
+ .modelinfo{max-width:calc(100% - 93px)}
+ .chainHeading{gap:8px}.chainHeading h2{letter-spacing:0;font-size:11px}
+ #gearEntry h4{margin-top:17px}
+}

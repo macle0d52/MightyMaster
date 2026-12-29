@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mighty Master · Mighty Air Editor</title>
+<link rel="stylesheet" href="/editor.css">
+<link rel="stylesheet" href="/gear.css">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%227%22%20fill=%22%23111827%22/%3E%3Cg%20fill=%22%23ffad50%22%3E%3Crect%20x=%224%22%20y=%224%22%20width=%2224%22%20height=%2224%22%20rx=%223%22/%3E%3Cpath%20stroke=%22%23111827%22%20stroke-width=%223%22%20d=%22M8%209h3m3%200h3m3%200h3%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2219%22%20r=%226.5%22%20fill=%22%23111827%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2219%22%20r=%222.5%22/%3E%3C/g%3E%3C/svg%3E">
+<script defer src="/gear.js"></script>
+<script defer src="/editor.js?v=amp-channels"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="identity"><svg viewBox="0 0 40 36" width="40" height="36" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 16v5m8-12v18m8-23v28m8-20v12m8-9v6"/></svg>Mighty Master</div>
+<span class="device">MIGHTY AIR <i>/</i> V2</span><div class="spacer"></div>
+<button id="import" data-icon="upload" title="Open a Mighty Air or Plug QR code, or convert a Plug Pro or Space preset for Mighty Air.">Import QR</button><input id="file" hidden type="file" accept="image/png,image/jpeg,image/webp">
+<button id="openSettings" data-icon="settings" aria-label="Settings" aria-haspopup="dialog" hidden><span>Settings</span></button>
+</div></header>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<div class="line"><h3 id="settingsTitle">Settings</h3><button class="plain close" aria-label="Close settings" data-icon="close"></button></div>
+<label class="line"><input type="checkbox" id="showTiming" aria-describedby="timingHelp">Show Live Control timing</label>
+<p id="timingHelp">Show response times and MIDI write latency while editing. This preference is saved in this browser.</p>
+<label class="line"><input type="checkbox" id="knobKeys" autocomplete="off" aria-describedby="knobKeysHelp">Click knobs to use arrow keys</label>
+<p id="knobKeysHelp">Click or Tab to select a knob, then adjust it with the arrow keys. Double-click reset works with this setting on or off.</p>
+</dialog>
+<main class="wrap">
+<section id="live" aria-label="Live Control">
+<div class="liveRow">
+<strong>Live Control</strong>
+<span id="connection" role="status">Disconnected</span>
+<button id="connect" class="primary" disabled>Connect</button>
+</div>
+<div class="masterRow">
+<label for="master">Master volume</label>
+<div class="dial" id="masterDial">
+<input id="master" type="range" min="0" max="100" step="1" value="25" aria-orientation="vertical" autocomplete="off">
+</div>
+<output id="masterValue" for="master">25%</output>
+</div>
+<div id="liveBody" hidden>
+<div class="liveRow">
+<div id="channelBar" hidden>
+<span>Amp channels</span><div class="channelPicker" id="channelPicker" role="group" aria-label="Switch amp channels"></div>
+</div>
+<button id="arm" title="Apply edits and A/B changes to the amp as you play. Use Save to Amp to keep them." aria-pressed="false" disabled>Enable Live Control</button>
+<span id="armHint"></span>
+</div>
+<div class="liveRow"><span id="patch"></span>
+<div class="channelActions">
+<button id="readAmp" title="Load the current channel's saved preset into the editor.">Read current channel</button>
+<button id="restoreAmp" title="Restore the saved sound on the current amp channel. Your edits stay in the editor.">Restore channel</button>
+</div>
+<div class="deliveryLine">
+<small id="delivery" role="status"></small>
+<small id="sending" role="status" hidden></small>
+</div>
+<small id="transferHint"></small>
+</div>
+<div id="timing" hidden>
+<span>Knob to reply <b id="totalMs"></b></span><span>Channel check <b id="checkMs"></b></span>
+<span>BLE write <b id="writeMs"></b></span><span id="median"></span>
+</div>
+<details id="drumPanel">
+<summary>Drum machine</summary>
+<div class="liveRow">
+<label>Pattern <select id="drumStyle"><option>Metronome</option><option>Pop</option><option>Metal</option><option>Blues</option><option>Swing</option><option>Rock</option><option>Ballad Rock</option><option>Funk</option><option>R&B</option><option>Latin</option><option>Dance</option></select></label>
+<label>BPM <input id="drumTempo" type="number" min="40" max="239" required value="100"></label>
+<label>Level % <input id="drumLevel" type="number" min="0" max="100" required value="10"></label>
+<button type="button" id="drumToggle" disabled>Start</button>
+</div>
+<small role="status" id="drumStatus" hidden></small>
+</details>
+</div>
+</section>
+<section class="titlebar">
+<button class="plain eyebrow" id="library" data-icon="library">Preset library <span id="count"></span></button>
+<div class="presetInfo"><div class="title"><h1 id="title">Loading presets…</h1><button class="plain" id="star" data-icon="star" aria-label="Favorite preset"></button></div>
+<div id="credit"></div></div>
+<div class="presetTools">
+<div class="actions">
+<button id="sendAmp" title="Play the current preset on the amp without overwriting the saved channel." class="primary" hidden disabled>Send to Amp</button>
+<button id="saveAmp" title="Use Send to Amp first, then choose a channel to overwrite." hidden disabled>Save to Amp…</button>
+<button id="save" title="Save a copy of the current preset to your library." class="primary" data-icon="save">Save as</button></div>
+<div class="compare" role="group" aria-label="Compare and edit preset"><div class="tabs"><button id="original">A · Original</button><button id="edited">B · Edit</button></div>
+<div class="changes"><span id="diff" aria-describedby="changeList"></span>
+<div id="changeList" role="tooltip"></div></div>
+<button id="undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+<button id="redo" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
+<button id="reset" title="Undo all edits to the open preset. Live Control also applies the reset to the amp." data-icon="reset">Reset</button>
+</div>
+</div>
+</section>
+<section aria-label="Signal chain">
+<div class="chainHeading"><h2>Signal chain: <span id="active"></span></h2><button id="gearOpen" disabled><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 5Q7 2 1 4V16Q7 14 10 17Q13 14 19 16V4Q13 2 10 5V17"/></svg>Gear guide</button></div>
+<div id="chain"></div>
+</section>
+<div class="work">
+<section class="panel">
+<div class="paneltop">
+<div class="modelinfo"><span class="eyebrow" id="slot"></span><div class="pick"><select id="model" aria-label="Block model"></select></div><button id="gearRef" class="plain" hidden></button></div>
+<div class="spacer"></div><button id="power" data-icon="power"></button>
+</div>
+<div class="rack"><i></i><i></i><div id="knobs"></div><i></i><i></i></div>
+</section>
+<aside class="panel">
+<div class="line"><h2>Preset QR</h2><span id="verified" role="status"></span></div>
+<div id="preview"><img id="qr" alt="Current preset for Mightier Amp" hidden width="232" height="232"></div>
+<div class="qrActions">
+<button id="generate" disabled>Generate</button>
+<a class="button" id="download" aria-disabled="true">Download</a>
+<button id="qrLive" title="Automatically update the QR code as you edit the preset." role="switch" aria-checked="true" aria-label="Live QR generation" disabled>Live</button>
+</div>
+</aside>
+</div>
+</main>
+<dialog id="conversion" aria-labelledby="conversionTitle">
+<div class="line"><h3 id="conversionTitle">Convert to Mighty Air</h3><button class="plain close" data-icon="close" aria-label="Close conversion"></button></div>
+<div class="chainPreview"><h2>Plug Pro / Space</h2><div id="sourceChain"></div></div>
+<div id="replacements"></div>
+<div class="chainPreview airPreview" aria-live="polite"><div class="line"><h2>Mighty Air</h2><b id="conversionLevel"></b></div><div id="targetChain"></div></div>
+<section id="conversionChanges"><h2>Changes to review</h2><ul id="conversionWarnings"></ul></section>
+<p>Experimental conversion. Bypassed settings and global volume do not carry over. Start with Master at 0% before listening.</p>
+<div class="actions"><button class="close" autofocus>Cancel</button><button id="useConversion" class="primary" disabled>Open converted draft</button></div>
+</dialog>
+<dialog id="drawer"><div class="line"><h3>Preset library</h3><button class="plain close" aria-label="Close library" data-icon="close"></button></div>
+<button id="recoverDraft" hidden></button>
+<input type="search" id="query" aria-label="Search presets" placeholder="Search by song, artist or model">
+<div class="tabs" id="filters"><button data-tab="all">All</button><button data-tab="saved">My presets</button><button data-tab="converted">Converted</button><button data-tab="adapted">Adapted</button><button data-tab="air">Mighty Air</button><button data-tab="stars">Favorites</button><button data-tab="trash" data-icon="trash">Trash</button></div>
+<div class="line"><small id="sortHint"></small><button id="clean" data-icon="trash" hidden>Clean</button></div>
+<div id="libraryError" role="alert" hidden></div>
+<div id="results"></div></dialog>
+<dialog id="cleanConfirm" aria-labelledby="cleanTitle">
+<h3 id="cleanTitle">Empty Trash?</h3>
+<p id="cleanSummary"></p>
+<p>This permanently deletes personal copies and backups in Trash. Catalog entries and snapshots are removed from this library. Amp channels stay unchanged.</p>
+<div class="actions"><button class="close" autofocus>Cancel</button><button id="cleanAll" data-icon="trash">Delete all</button></div>
+</dialog>
+<dialog id="trashConfirm" aria-labelledby="trashTitle">
+<h3 id="trashTitle">Move preset to Trash?</h3>
+<p id="trashName"></p>
+<p>You can restore this preset from Trash. Your open draft and amp channels will stay unchanged.</p>
+<div class="actions"><button class="close" autofocus>Cancel</button><button id="moveTrash" data-icon="trash">Move to Trash</button></div>
+</dialog>
+<dialog id="savebox"><form id="copy"><div class="line"><h3>Save as</h3><button type="button" class="plain close" aria-label="Cancel" data-icon="close"></button></div>
+<label>Preset name<input id="name" maxlength="80" required></label>
+<label>Section<select id="section"><option>Rhythm</option><option>Lead</option><option>Clean</option><option selected>Other</option></select></label>
+<label>Listening setup<select id="output"><option>Any</option><option>Speakers</option><option>HD 650</option></select></label>
+<p>These labels help organize presets. They do not change the sound.</p>
+<button class="primary" id="commit" data-icon="save">Save to My presets</button>
+<div id="saveerror" role="alert"></div></form></dialog>
+<dialog id="confirm"><h3>Discard unsaved edits?</h3><p>Your source preset will stay unchanged.</p><div class="actions"><button class="close">Keep editing</button><button id="discard" class="primary">Discard edits</button></div></dialog>
+<dialog id="ampWait"><h3 id="ampAction"></h3><p>Keep the channel selected and leave the controls untouched.</p></dialog>
+<dialog id="ampConfirm"><h3 id="ampDestination"></h3>
+<div class="channelPicker" id="savePicker" role="group" aria-label="Save destination"></div>
+<p id="previousSound"></p>
+<p id="ampDetails"></p>
+<p>Confirming selects this channel and replaces its saved sound. A backup of the previous sound will be added to My presets.</p>
+<p><strong>Mute the guitar and remove headphones before saving.</strong> The amp briefly plays at the original Level, even at Master 0%. Master is reapplied after saving. Recalling the channel can play at full preset Level. Confirm within 60 seconds.</p>
+<div class="actions"><button id="cancelAmp" autofocus>Cancel</button><button id="writeAmp" class="primary">Overwrite channel</button></div></dialog>
+<div id="gearPeek" hidden></div>
+<dialog id="gearBook" aria-labelledby="gearHeading">
+<div class="bookTop"><h3 id="gearHeading">Gear guide</h3><span id="gearCount"></span>
+<button id="closeBook" class="plain" aria-label="Close gear guide">×</button></div>
+<div class="bookGrid">
+<div class="bookNav">
+<input id="gearSearch" type="search" placeholder="Search NUX or original name" aria-label="Search gear">
+<select id="gearFilter" aria-label="Filter by signal block"></select>
+<div id="gearList"></div>
+</div>
+<article id="gearEntry" tabindex="0"></article>
+</div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

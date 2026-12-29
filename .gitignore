@@ -1,0 +1,9 @@
+/Data/
+/Runtime/
+/Backups/
+/Logs/
+__pycache__/
+*.pyc
+*.log
+.env
+/PROJECT_STATUS.md
