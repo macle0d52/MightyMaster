@@ -40,8 +40,9 @@ A saved channel, the A view and unrelated library presets stay unchanged.
 Undo groups a continuous turn into one edit. A hardware edit cancels a
 pending Save to Amp confirmation.
 
-Gain follows AMP Gain. Tone follows the current continuous tone parameter
-(Presence, Cut or MidFreq). Switches such as Bright and Contour are skipped.
+Gain follows AMP Gain. TONE sync currently follows Presence and MidFreq
+when the amp sends CC80. Treble, Middle and the Bright switch are skipped.
+See the [TONE measurements for all 13 models](TONE_SWEEP.md).
 DLY/RVB follows the Mix control identified by the incoming message without
 changing bypass. Volume updates AMP Level directly. It can change playback
 independently of the PC Master. A later Master adjustment scales the new Level.
