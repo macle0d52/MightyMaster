@@ -1,4 +1,4 @@
-# Mighty Master
+# Mighty Master 1.0.0
 
 Personal browser edition for NUX Mighty Air V2 on Windows x64.
 
@@ -7,6 +7,7 @@ Personal browser edition for NUX Mighty Air V2 on Windows x64.
 Use a new folder for each update. Keep the old folder intact for rollback.
 
 1. In the old editor, use Save as... for any draft you want to keep.
+   Turn off Auto connect before backing up if you want to verify the update offline.
    Disconnect the amp, close the editor tabs and press Ctrl+C in the
    server console. Closing the browser alone leaves the server running.
 2. Copy the entire old Data folder to a separate dated backup outside
@@ -26,7 +27,7 @@ Use a new folder for each update. Keep the old folder intact for rollback.
    Data/Data/Presets. Keep the new catalog, images, App and Runtime.
    Do not transfer runtime.json or temporary files. If Windows reports
    a conflict, stop and check that the destination is a fresh extraction.
-5. Run the new BAT. Before connecting the amp, open Library and check
+5. Run the new BAT. With the amp off, open Library and check
    a familiar preset, favorites, Settings, the port and Master volume.
    A startup limit may cap Master at 25% without changing its saved value.
    Update shortcuts to point to the new BAT only after verification.
