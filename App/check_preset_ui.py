@@ -3,6 +3,23 @@ from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 
 
+def check_sections(page):
+    for ref, section in [("master-of-puppets", "Rhythm"),
+                         ("master-of-puppets~bass38", "Rhythm"),
+                         ("local-rhythm", "Rhythm"), ("american-idiot", "Rhythm"),
+                         ("jk-crunchy-rock~bass38", "Other")]:
+        page.goto(f"http://127.0.0.1:8769/chat?ref={ref}&action=save&output=hd650")
+        page.wait_for_selector("#savebox", timeout=5000)
+        assert page.input_value("#section") == section, ref
+        assert page.input_value("#output") == "HD 650"
+        if "~" in ref:
+            assert ("Rhythm" in page.inner_text("#credit")) == (section == "Rhythm")
+        page.select_option("#section", "Lead")
+        assert page.input_value("#section") == "Lead"
+        page.click("#savebox .close")
+    assert page.evaluate("presetSection({slug:'master-of-puppets',section:'Clean'})") == "Clean"
+
+
 def check(page):
     errors, previews = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -122,5 +139,6 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True)
         check(isolated_page(browser))
+        check_sections(isolated_page(browser))
         browser.close()
         print("Preset UI OK")

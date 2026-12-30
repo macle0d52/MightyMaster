@@ -36,15 +36,16 @@ Keep favorite slugs and editor preferences in Data/settings.json. Migrate
 from the standalone browser on first use. Copy Data with the application.
 No separate import or export UI. Never connect or send MIDI on startup.
 
-## 3. Keep the optional LocalAI integration working
+## 3. Optional LocalAI integration — completed 2026-12-30
 
-- Maintain /chat links for ref, compare and save with optional output.
-  Test adjusted refs, early QR restrictions and a missing catalog entry.
-- Keep edits and device state in Mighty Master. Avoid automatic library
-  mirroring. Document any future catalog exchange and conflict rules first.
+Verified standalone startup with LocalAI stopped and live Guitar Tone chat
+with Qwen on port 3000 and Mighty Master on 8769. Checked all 68 shared
+catalog references, adjusted presets, A/B, save and reload, output labels,
+early QR restrictions and missing references. Master of Puppets defaults
+to Rhythm. The user can override the section when saving.
 
-Exit when the editor works with LocalAI stopped and card actions work with
-Mighty Master started separately. Check both origins after port changes.
+Keep edits and device state in Mighty Master. No automatic library mirroring.
+Recheck both origins after port changes.
 
 ## 4. Prepare a portable build
 

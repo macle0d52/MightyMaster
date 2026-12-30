@@ -113,11 +113,15 @@ function QR(manual=false){
   }catch(e){if(local===seq){$('verified').textContent='Failed';notify(e.message)}}
  },110)
 }
+function presetSection(c){
+ if(c.section)return c.section;
+ return ['master-of-puppets','local-rhythm','american-idiot'].includes(c.slug.split('~')[0])?'Rhythm':'Other'
+}
 function metadata(c){
  if(c.slug==='recovered')return 'Recovered draft · This tab';
  if(c.liveCopy)return c.author;
  if(c.mightyAir)return 'Mighty Air · Channel snapshot';
- return [c.artist,c.saved?c.section:c.author,c.saved?c.output:c.variant?'Rhythm · Experiment':c.imported?'QR import':'Community'].filter(Boolean).join('  ·  ')
+ return [c.artist,c.saved?c.section:c.author,c.saved?c.output:c.variant?(presetSection(c)==='Rhythm'?'Rhythm · Experiment':'Experiment'):c.imported?'QR import':'Community'].filter(Boolean).join('  ·  ')
 }
 let pickingBase = false, comparison = null;
 function choose(c, original=null){
@@ -592,7 +596,7 @@ $('save').onclick=()=>{
  $('commit').lastChild.textContent=card.imported&&card.adapted?'Save to Adapted':
   card.imported&&card.converted?'Save to Converted':'Save to My presets';
  $('saveerror').textContent='';$('name').value=(card.title+' · '+(card.variant?'LocalAI':'Edit')).slice(0,80);
- $('section').value=card.section||(['local-rhythm','american-idiot'].includes(card.slug.split('~')[0])?'Rhythm':'Other');$('output').value=card.output||'Any';
+ $('section').value=presetSection(card);$('output').value=card.output||'Any';
  $('savebox').showModal();$('name').select()
 };
 // Sandboxed chat windows can run scripts but cannot submit native forms.
