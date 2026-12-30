@@ -2,6 +2,17 @@
 
 Personal browser edition for NUX Mighty Air V2 on Windows x64.
 
+## Acknowledgments
+
+Special thanks to **Dian Iliev (Tuntorius)**, creator of
+[Mightier Amp](https://github.com/tuntorius/mightier_amp). His work helped
+us understand how the Mighty Air communicates over Bluetooth, stores presets
+and encodes tempo. We drew on his MIDI control mappings, QR preset layout,
+tempo calculations and channel colors when building Mighty Master.
+
+See [Mightier Amp's MIT license](Mightier-Amp-LICENSE.txt) for the original
+copyright and permission notice.
+
 ## Update a portable installation without losing presets
 
 Use a new folder for each update. Keep the old folder intact for rollback.
