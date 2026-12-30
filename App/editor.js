@@ -122,7 +122,11 @@ function toggle(i){
  change(()=>{draft[s.switch]=on(s)?0:initial[s.switch]||(initial[0]===11?127:1)})
 }
 const historyLocked=()=>busy||base[1]===1||(viewA&&!live?.armed());
+function delayBpm(code){
+ return (60000/delayTime(code)).toFixed(2)
+}
 function changeLabel(name,value){
+ if(name==='Time')return delayBpm(value)+' BPM';
  const positions=positionsByName[name];
  if(!positions)return value;
  const nearest=nearestPosition(name,value);
@@ -145,7 +149,8 @@ function status(){
   if(on(s,base)!==on(s,draft))diffs.push(s.slot+(on(s,draft)?' OFF → ON':' ON → OFF'));
   const m=model(s,draft);
   if(m!==model(s,base))diffs.push(s.slot+' '+model(s,base).name+' → '+m.name);
-  else for(const p of m.controls)if(draft[p.offset]!==base[p.offset])
+  // Delay Time keeps the same scale across all four models.
+  for(const p of m.controls)if((m===model(s,base)||p.offset===28)&&draft[p.offset]!==base[p.offset])
     diffs.push(s.slot+' '+p.name+' '+changeLabel(p.name,base[p.offset])+' → '+changeLabel(p.name,draft[p.offset]))
  }
  const diff=$('diff'),list=$('changeList');
@@ -314,6 +319,38 @@ function dialFace(){
  Array.from({length:21},(_,i)=>'<path d="M55 5v'+(i%5===0?5:3)+'" stroke="#838a92" stroke-width="1.2" transform="rotate('+(-135+i*13.5)+' 55 55)"/>').join('')+
  '<g stroke-width="3.4" stroke-linecap="round" transform="rotate(135 55 55)"><circle cx="55" cy="55" r="41" stroke="#3d4148" pathLength="400" stroke-dasharray="300 400"/><circle class="arc" cx="55" cy="55" r="41" stroke="var(--accent)" pathLength="400"/></g></svg><span class="cap"><span class="needle"></span></span>';
 }
+// Mighty Air estimates at 25-point intervals from Mightier Amp's TempoFormatter.
+const delayMs=[79.727891,161.247,503.129,739.841,1197.279];
+function delayTap(field,update){
+ const tap=make('button','tapTempo','Tap');
+ tap.type='button';
+ tap.disabled=locked();
+ tap.title='Tap twice in rhythm to set delay time (approx. 50–753 BPM).';
+ tap.setAttribute('aria-label','Tap tempo');
+ field.append(tap);
+ let last=null,timer;
+ tap.onclick=()=>{
+  const now=performance.now(),ms=now-last;
+  clearTimeout(timer);
+  if(last===null||ms>1800){
+   last=now;
+   tap.textContent='Again';
+   timer=setTimeout(()=>{last=null;tap.textContent='Tap'},1800);
+   return
+  }
+  last=now;
+  tap.textContent='Tap';
+  update(delayCode(ms))
+ }
+}
+function delayCode(ms){
+ const i=delayMs.findIndex(t=>ms<=t);
+ return i<0?100:i===0?0:25*(i-1+(ms-delayMs[i-1])/(delayMs[i]-delayMs[i-1]))
+}
+function delayTime(value){
+ const i=Math.min(3,Math.floor(value/25));
+ return delayMs[i]+(delayMs[i+1]-delayMs[i])*(value/25-i)
+}
 function knob(p){
  const host=make('div','control'),dial=make('div','dial'),input=make('input'),label=make('label','',p.name),extra=make('div','extra');
  const k=p.offset,high=100,val=()=>data()[k];
@@ -326,16 +363,29 @@ function knob(p){
  dial.innerHTML=dialFace();
  const field=make('div','knobField');
  field.append(input);
+ const isTime=k===28;
+ if(isTime){
+  delayTap(field,update);
+  label.textContent='Time (BPM)';
+  input.min='50.11';input.max='752.56';input.step='0.01';
+  input.style.width='78px'
+ }
  const db=k===20?make('output','irDb'):null;
  if(db){
   db.htmlFor.add(input.id);
   field.append(db)
- }else if(p.raw)input.title='Raw code for delay time. The value is in preset units.';
+ }
  host.append(label,dial,field,extra);$('knobs').append(host);
  function paint(){
   const v=val(),fraction=Math.min(v/100,1);
   dial.style.setProperty('--rot',(-135+270*fraction)+'deg');dial.querySelector('.arc').setAttribute('stroke-dasharray',(300*fraction)+' 400');
   dial.setAttribute('aria-valuenow',v);input.value=v;host.classList.toggle('moved',v!==base[k]);
+  if(isTime){
+   const ms=delayTime(v);
+   input.value=delayBpm(v);
+   input.title='≈ '+Math.round(ms)+' ms · nearest preset step';
+   dial.setAttribute('aria-valuetext',input.value+' BPM')
+  }
   if(db)db.textContent=((v-50)*.12).toFixed(1)+' dB';
  }
  function update(v,record=true){
@@ -349,7 +399,7 @@ function knob(p){
    QR()
   }
  }
- input.onchange=()=>{if(input.value==='')paint();else update(input.valueAsNumber)};
+ input.onchange=()=>{if(input.value===''||(isTime&&input.valueAsNumber<=0))paint();else update(isTime?delayCode(60000/input.valueAsNumber):input.valueAsNumber)};
  input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){paint();input.blur()}};
  input.addEventListener('ampknob',paint);
  let drag;

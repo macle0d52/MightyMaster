@@ -73,7 +73,7 @@ def check(page):
                     heights.append(page.locator(".work").bounding_box()["height"])
             if slot=="DLY":
                 assert "Raw code" not in page.inner_text("#knobs")
-                assert "Raw code" in page.get_attribute("#param28","title")
+                assert "ms" in page.get_attribute("#param28","title")
         assert max(heights)-min(heights)<1,(width,heights)
     page.evaluate("""()=>{
       const patch=bytes(card.qr);

@@ -223,3 +223,5 @@ h3{font-size:22px;letter-spacing:-.4px}dialog p{margin:14px 0}dialog label{displ
 }
 #drumToggle[aria-busy=true]{opacity:1;cursor:wait}
 #drumStatus{display:block;grid-column:1/-1;white-space:normal}
+.knobField .tapTempo{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);width:58px;padding:5px 0;color:var(--accent);touch-action:manipulation;user-select:none}
+.knobField:has(.tapTempo){right:32px}

@@ -56,6 +56,11 @@ Runtime and sample data. Run dependency checks, unit tests and desktop Chrome
 checks with mock MIDI. Test backup and restore separately. Exclude personal
 presets, logs and device identifiers from any distributable package.
 
+## Editor backlog
+
+- **Tap tempo for all four DLY models.** Tap and the estimated BPM display are implemented.
+  Verify the mapping and supported range on Mighty Air.
+
 ## Later, subject to demand
 
 Extend device support only with a tester, representative QR fixtures and a
