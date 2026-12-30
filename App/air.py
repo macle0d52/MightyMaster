@@ -74,7 +74,7 @@ def decode(qr):
 
 
 def catalog():
-    cards = json.loads((DATA / "air-20261227.json").read_text(encoding="utf8"))["cards"]
+    cards = json.loads((DATA / "air-20261230.json").read_text(encoding="utf8"))["cards"]
     unique = {}
     for card in cards:
         slug = card["source"].split("/")[-2]

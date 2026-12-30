@@ -1,6 +1,7 @@
 """Offline Mighty Master acceptance tests. No writes to the owner journal."""
 import asyncio
 import base64
+import hashlib
 import io
 from pathlib import Path
 import re
@@ -42,11 +43,27 @@ class ToneTest(unittest.TestCase):
         self.assertNotIn("show_both_refs", asyncio.run(Tools().tone_lookup("Master of Puppets")))
 
     def test_community_catalog(self):
-        self.assertEqual(len(catalog()), 66)
+        self.assertEqual(len(catalog()), 77)
         self.assertFalse(any(c["variant"] for c in catalog()))
         for slug in ("american-idiot", "local-rhythm"):
             with self.assertRaises(ValueError):
                 tone.resolve(slug)
+
+    def test_plug_additions_and_source_matches(self):
+        codes = {c["slug"]: unpack(c["qr"]) for c in catalog()}
+        added = {
+            "aidamos-clean-bass-vintage", "megadeth", "system-of-a-down",
+            "black-sabbath-2", "between-the-buried-and-me", "ac-dc-sound",
+            "1-my-clean-clapton", "3-woody", "metallica-form-whom-the-bell-tolls",
+            "jm-slow-dancing", "sweet-child-o-mine-intro-and-solo",
+        }
+        new = {bytes(codes[k]) for k in added}
+        self.assertEqual(len(new), 11)
+        self.assertTrue(new.isdisjoint(bytes(codes[k]) for k in codes.keys() - added))
+        self.assertEqual(sum(q[1] == 1 for q in new), 5)
+        for slug, digest in (("chris-isaac-wicked-game", "de72acccb15e956e"),
+                             ("rockman-man", "390fe8fc1055a5ff")):
+            self.assertEqual(hashlib.sha256(codes[slug]).hexdigest()[:16], digest)
 
     def test_all_presets(self):
         for c in catalog():

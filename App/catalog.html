@@ -41,7 +41,7 @@ function show(c){
  }
  el('#code').src=el('#save').href=c.png;el('#save').download=c.slug+'.png';el('#link').href=c.source;
  write('#tip',demo?'This preset has heavily scooped mids. If the guitar gets lost in the backing track, raise Middle from 9 to 25. For a clearer pick attack, try reducing Gain.':({'T Screamer':'Keep Drive low and raise Level to tighten up the low end going into the amp.','Rose Comp':'Use Sustain to even out loud and soft notes. Match the volume with Level.','3 Band EQ':'This EQ comes before the amp, so it also changes how the amp distorts.'}[c.blocks[1].on?c.blocks[1].model:'']||'Match the volume before comparing. Start with the amp and cabinet, then switch on one effect at a time.'));
- write('#foot','QR '+c.header.join(' / ')+' · '+(c.header[1]===1?'Early format. Check the knob settings in the app. ':'')+'Controls follow the Mightier Amp layout. Time and switches show raw preset values. IR Level is in dB. Check the settings on your amp. Catalog dated 27 Dec 2026.');
+ write('#foot','QR '+c.header.join(' / ')+' · '+(c.header[1]===1?'Early format. Check the knob settings in the app. ':'')+'Controls follow the Mightier Amp layout. Time and switches show raw preset values. IR Level is in dB. Check the settings on your amp. Catalog dated 30 Dec 2026.');
 }
 function list(){
  const terms=el('#q').value.toLowerCase().trim().split(/\s+/);

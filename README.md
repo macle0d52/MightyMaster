@@ -15,8 +15,15 @@ copyright and permission notice.
 
 ## Preset sources
 
-The 66 built-in presets come from [Mighty Patches](https://www.mightypatches.com/devices/nux-mighty-air-patches/).
-The catalog snapshot is dated December 27, 2026. Thanks to the contributors
+The December 30, 2026 catalog includes 66 presets from the
+[Mighty Air collection](https://www.mightypatches.com/devices/nux-mighty-air-patches/)
+and 11 additional presets from the
+[Mighty Plug collection](https://www.mightypatches.com/devices/nux-mighty-plug-patches/).
+Five of the additional presets use the early read-only format.
+Default preset 5 and Blues share the same settings. A matching channel
+snapshot hides its numbered default in the library.
+
+Thanks to the contributors
 who shared their settings. Special thanks to Mighty Patches for bringing
 all these presets together in one place.
 

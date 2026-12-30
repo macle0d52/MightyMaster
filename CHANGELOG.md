@@ -8,6 +8,9 @@ Python runtime. Keep this package private.
 
 ### Included
 
+- 77 catalog entries with 76 distinct QR payloads. The 11 additional
+  Mighty Plug presets include six editable and five read-only presets.
+  Chris Isaac Wicked Game and Rockman man now match their source pages.
 - Preset library, favorites, A/B comparison and QR transfer.
 - Direct QR import from Mighty Air and Mighty Plug. Experimental conversion
   from Mighty Plug Pro and Mighty Space with a preview of changes.
