@@ -21,13 +21,17 @@
 <dialog id="settings" aria-labelledby="settingsTitle">
 <div class="line"><h3 id="settingsTitle">Settings</h3><button class="plain close" aria-label="Close settings" data-icon="close"></button></div>
 <label class="line"><input type="checkbox" id="syncKnobs" checked autocomplete="off" aria-describedby="syncKnobsHelp">Sync amp knobs</label>
-<p id="syncKnobsHelp">Follow physical knobs in the current preset, even with Live Control off. Volume updates AMP Level and leaves Master unchanged. Bright uses an estimated midpoint for Off and On.</p>
+<p id="syncKnobsHelp">Follow physical knobs in the current preset, even with Live Control off. Volume updates AMP Level and leaves Master unchanged. DRUM follows Start/Stop, Level, Pattern and TAP tempo during playback. Bright uses an estimated midpoint for Off and On.</p>
 <label class="line"><input type="checkbox" id="showTiming" aria-describedby="timingHelp">Show Live Control timing</label>
 <p id="timingHelp">Show response times and MIDI write latency while editing.</p>
 <label class="line"><input type="checkbox" id="knobKeys" autocomplete="off" aria-describedby="knobKeysHelp">Click knobs to use arrow keys</label>
 <p id="knobKeysHelp">Click or Tab to select a knob, then adjust it with the arrow keys. Double-click reset works with this setting on or off.</p>
 <label class="line"><input type="checkbox" id="limitMaster" checked autocomplete="off" aria-describedby="limitMasterHelp">Limit Master to 25% on startup</label>
 <p id="limitMasterHelp">When off, the next launch restores the last saved volume, even above 25%. This does not change the current volume.</p>
+<div class="line portRow"><label for="serverPort">Server port</label>
+<input id="serverPort" type="number" min="1024" max="65535" required autocomplete="off" aria-describedby="portHelp">
+<button id="savePort" type="button">Save port</button></div>
+<p id="portHelp" role="status"></p>
 </dialog>
 <main class="wrap">
 <section id="live" aria-label="Live Control">

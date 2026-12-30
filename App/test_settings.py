@@ -32,6 +32,34 @@ class SettingsTests(TestCase):
         self.assertEqual(settings["favorites"], ["one", "unknown"])
         self.assertEqual(settings, json.loads(self.path.read_text()))
 
+    def test_server_port(self):
+        self.path.write_text('{"master": 42}')
+        self.assertEqual(self.post(init=None).json()["serverPort"], 8769)
+        self.assertEqual(self.post(update={"serverPort": 18769}).json()["master"], 42)
+        self.assertEqual(editor.ports.configured(self.path), 18769)
+        for port in [True, "8769", 1023, 65536, 6000, 8769.5]:
+            self.assertEqual(self.post(update={"serverPort": port}).status_code, 400)
+        self.assertEqual(editor.ports.configured(self.path), 18769)
+
+    def test_runtime_marker(self):
+        marker = self.path.with_name("runtime.json")
+        editor.ports.publish(18769, editor.INSTANCE, marker)
+        editor.ports.unpublish("older", marker)
+        self.assertEqual(json.loads(marker.read_text()),
+                         dict(port=18769, instance=self.client.get("/health").json()["instance"]))
+        editor.ports.unpublish(editor.INSTANCE, marker)
+        self.assertFalse(marker.exists())
+
+    def test_busy_port(self):
+        with editor.ports.reserve(0) as busy:
+            port = busy.getsockname()[1]
+            with patch("builtins.input", return_value=""):
+                with editor.ports.choose(port) as chosen:
+                    self.assertNotEqual(chosen.getsockname()[1], port)
+            with patch("builtins.input", side_effect=["invalid", "6000", "q"]):
+                with self.assertRaises(SystemExit):
+                    editor.ports.choose(port)
+
     def test_invalid_update(self):
         self.post(init={})
         before = self.path.read_bytes()

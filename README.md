@@ -8,13 +8,21 @@ Disconnect the amp and press Ctrl+C in the console to stop. Closing a tab
 alone does not stop the server. Use one instance and one editor per amp.
 Use Start-MightyMaster.bat --no-browser for manual browser startup.
 
+In Settings, enter a Server port (1024–65535, excluding restricted ports)
+and select Save port. Restart the BAT to apply it. Updated LocalAI cards read the active port from Data/runtime.json
+and verify its instance ID at /health. When stopped, the saved port applies.
+The runtime file is temporary and does not need to be copied.
+If the port is busy, first check for an existing editor. Press Enter for a
+suggested port, type a different port or press Q to quit. This choice lasts
+one launch. Avoid running two instances against the same Data folder.
+
 Copy the entire folder while stopped to move this installation. Keep Data
 backed up separately. Data/Presets includes personal files, channel snapshots,
 Converted, Adapted and Trash. Data/Sources contains historical provenance.
 The original source image caches are not required. Data/settings.json stores
 favorite slugs, Live QR, Master volume, its startup limit and the three
 other Settings switches. On first launch without this file the standalone
-editor copies existing preferences from the current browser at port 8769.
+editor copies existing preferences from the current browser at the active port.
 The file takes precedence on later launches, including in other profiles.
 Keep it with Data when moving the app. Bluetooth requires a compatible Windows adapter.
 
@@ -46,6 +54,15 @@ The app follows movement events and cannot read the starting knob positions.
 A saved channel, the A view and unrelated library presets stay unchanged.
 Undo groups a continuous turn into one edit. A hardware edit cancels a
 pending Save to Amp confirmation.
+
+DRUM follows the physical drum level during playback. The amp sent no
+level events while stopped in the firmware 2.3 test. Hardware Start/Stop
+also updates the button. Hold DRUM STYLE and turn DRUM for Pattern.
+During playback, TAP sets BPM. The editor follows complete tempo messages
+including those received on pattern changes. Missing or partial tempo
+messages leave the display unchanged. Full scale is capped at the editor
+limit of 239 BPM. These events do not edit the preset or Master,
+send MIDI back or report the initial state on connection.
 
 Gain follows AMP Gain. TONE follows Treble on Deluxe Rvb, Class A30 and
 Stageman, Middle on Starlift, and MidFreq on AGL and MLD. Jazz Clean and

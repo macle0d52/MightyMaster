@@ -187,6 +187,9 @@ h3{font-size:22px;letter-spacing:-.4px}dialog p{margin:14px 0}dialog label{displ
 #arm[aria-pressed=true]{background:var(--mint);color:#101215}
 #armHint,#timing{font-size:13px;color:var(--dim)}
 #timing{display:flex;white-space:nowrap;gap:16px;margin:8px 0;font-variant-numeric:tabular-nums}
+#settings .portRow{margin-top:18px;justify-content:flex-start;gap:12px}
+#settings #serverPort{width:100px}
+#settings #portHelp{margin-left:0}
 #settings label.line{justify-content:flex-start}
 #settings p+label{margin-top:16px}
 #settings input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--gold)}

@@ -1,4 +1,5 @@
 """Gear guide, status stability and MIDI isolation checks in a browser."""
+import editor
 from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 from test_native_qr import NATIVE
@@ -17,7 +18,7 @@ def check(browser, width):
         window.WebSocket=class{
           static OPEN=1;
           readyState=1;
-          constructor(){setTimeout(()=>this.onmessage({data:JSON.stringify({
+          constructor(){window.panelEvent=data=>this.onmessage({data:JSON.stringify({drumPanel:data})});setTimeout(()=>this.onmessage({data:JSON.stringify({
             supportsDrums:true,drumEdits:true,channel:5,qr:QR_VALUE,amp:'Dual Rect',cab:'V412',master:25,sourceLevel:null})}),10)}
           send(s){
             const m=JSON.parse(s);messages.push(m);
@@ -30,7 +31,7 @@ def check(browser, width):
           close(){window.closedAfterStop=!!window.stopAck}
         }
     """.replace("QR_VALUE",json.dumps(NATIVE)))
-    p.goto("http://127.0.0.1:8769/?ref=master-of-puppets")
+    p.goto(f"{editor.ORIGIN}/?ref=master-of-puppets")
     p.wait_for_selector("#gearOpen:enabled")
     p.wait_for_selector("#verified.ready")
     assert p.is_visible("#drumToggle") and p.is_disabled("#drumToggle")
@@ -62,6 +63,27 @@ def check(browser, width):
     assert gap==12,gap
     assert p.is_visible("#drumToggle")
     p.wait_for_timeout(250)
+    assert not p.evaluate("messages")
+    p.evaluate("""()=>{
+      const level=document.querySelector('#drumLevel');
+      level.value=75;level.dispatchEvent(new Event('input'));
+      panelEvent({playing:true,level:26})
+    }""")
+    assert p.input_value("#drumLevel")=="26" and p.inner_text("#drumToggle")=="Stop"
+    p.evaluate("panelEvent({playing:false,level:0})")
+    assert p.input_value("#drumLevel")=="0" and p.inner_text("#drumToggle")=="Start"
+    p.evaluate("""()=>{
+      for(const id of ['drumStyle','drumTempo']){
+        const input=document.getElementById(id);
+        input.value=id==='drumStyle'?'Rock':'110';
+        input.dispatchEvent(new Event('input'))
+      }
+      panelEvent({style:2,bpm:134});
+      panelEvent({style:11,bpm:240})
+    }""")
+    assert p.input_value("#drumStyle")=="Metal" and p.input_value("#drumTempo")=="134"
+    p.evaluate("panelEvent({level:10,style:0,bpm:100})")
+    p.wait_for_timeout(300)
     assert not p.evaluate("messages")
     for selector,delta,value in [("#drumTempo",-120,"101"),("#drumLevel",120,"9")]:
         p.hover(selector)

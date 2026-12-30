@@ -1,3 +1,4 @@
+import editor
 from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 
@@ -6,7 +7,7 @@ def check(page):
     page.set_default_timeout(5000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto("http://127.0.0.1:8769/")
+    page.goto(f"{editor.ORIGIN}/")
     page.wait_for_selector("#verified.ready")
     page.click('[data-slot="DLY"]')
     tap = page.locator(".tapTempo")

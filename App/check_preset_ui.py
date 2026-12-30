@@ -1,4 +1,5 @@
 """Browser checks for the local library, change labels and manual QR mode."""
+import editor
 from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 
@@ -8,7 +9,7 @@ def check_sections(page):
                          ("master-of-puppets~bass38", "Rhythm"),
                          ("local-rhythm", "Rhythm"), ("american-idiot", "Rhythm"),
                          ("jk-crunchy-rock~bass38", "Other")]:
-        page.goto(f"http://127.0.0.1:8769/chat?ref={ref}&action=save&output=hd650")
+        page.goto(f"{editor.ORIGIN}/chat?ref={ref}&action=save&output=hd650")
         page.wait_for_selector("#savebox", timeout=5000)
         assert page.input_value("#section") == section, ref
         assert page.input_value("#output") == "HD 650"
@@ -25,7 +26,20 @@ def check(page):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda r: previews.append(r) if r.url.endswith("/api/preview") else None)
     page.set_default_timeout(10000)
-    page.goto("http://127.0.0.1:8769/")
+    # Exercise duplicate filtering without relying on personal amp snapshots.
+    def sample_channels(route):
+        response = route.fetch()
+        library = response.json()
+        cards = [c for c in library["cards"] if not c.get("mightyAir")]
+        by_slug = {c["slug"]: c for c in cards}
+        for channel in range(1, 8):
+            source = "master-of-puppets" if channel in (1, 6) else f"default-preset-{channel}"
+            cards.append(dict(by_slug[source], slug=f"sample-{channel}", title=f"Channel {channel}",
+                              mightyAir=True, channel=channel, saved=False))
+        route.fulfill(response=response, json=dict(library, cards=cards))
+
+    page.route("**/api/library", sample_channels)
+    page.goto(f"{editor.ORIGIN}/")
     page.wait_for_selector("#verified.ready")
     for width in (390, 820, 929, 930, 931, 1100, 1280, 1440, 1920):
         page.set_viewport_size(dict(width=width, height=850))

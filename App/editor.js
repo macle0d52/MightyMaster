@@ -729,7 +729,7 @@ let live;
 function liveControl(settings){
  const panel=$('live'), connect=$('connect'), state=$('connection');
  const arm=$('arm'), enableHint=arm.title, delivery=$('delivery'), read=$('readAmp');
- if(location.origin!=='http://127.0.0.1:8769'||document.querySelector('meta[name="tone-session"]')){
+ if(location.origin!==document.querySelector('meta[name="editor-origin"]')?.content||document.querySelector('meta[name="tone-session"]')){
   panel.hidden=true;return
  }
  let socket=null, preset=null, armed=false, flight=null, samples=[], timer=null;
@@ -744,6 +744,19 @@ function liveControl(settings){
   lastTurn=null;
   setKnobSync();
   persist({syncKnobs:syncKnobs.checked})
+ };
+ const port=$('serverPort'), savePort=$('savePort'), portHelp=$('portHelp');
+ port.value=settings.serverPort??8769;
+ const current='Current port '+location.port+'. ';
+ portHelp.textContent=current+'Changes apply after restart.';
+ savePort.onclick=async()=>{
+  if(!port.reportValidity())return;
+  savePort.disabled=port.disabled=true;
+  try{
+   const saved=await api('settings',{update:{serverPort:port.valueAsNumber}});
+   portHelp.textContent=current+'Saved '+saved.serverPort+' for next launch.'
+  }catch(e){portHelp.textContent=current+'Port not saved. '+e.message}
+  finally{savePort.disabled=port.disabled=false}
  };
  const showTiming=$('showTiming');
  $('openSettings').hidden=false;
@@ -1156,13 +1169,18 @@ function liveControl(settings){
  }
  const drumToggle=$('drumToggle'), playbackKey='guitarTone.drumPlaying';
  let drumPlaying=false, drumSupported=false, stopPending=false, disconnectTimer=null;
- // The device has no verified playback readback. Remember the last acknowledged command in this tab.
+ // No initial playback snapshot. Remember the last command or panel event.
  try{drumPlaying=sessionStorage.getItem(playbackKey)==='true'}catch{}
  function paintDrums(){
   drumToggle.textContent=drumPlaying?'Stop':'Start';
   drumToggle.classList.toggle('playing',drumPlaying);
   drumToggle.disabled=!drumSupported;
   drumToggle.removeAttribute('aria-busy')
+ }
+ function setPlayback(playing){
+  drumPlaying=playing;
+  try{sessionStorage.setItem(playbackKey,String(playing))}catch{}
+  paintDrums()
  }
  function drumReady(){
   return socket?.readyState===WebSocket.OPEN&&preset&&!operation&&drumSupported
@@ -1269,15 +1287,31 @@ function liveControl(settings){
     readNextChannel();
     return
    }
+   if(msg.drumPanel){
+    if(!syncKnobs.checked||!drumSupported)return;
+    const {style,playing}=msg.drumPanel;
+    // Replace only pending edits for the same controls, without firing input events.
+    if(Number.isInteger(style)&&style>=0&&style<drumInputs.style.options.length){
+     delete drumChanges.style;
+     drumInputs.style.selectedIndex=style
+    }
+    for(const key of ['level','bpm']){
+     const value=msg.drumPanel[key],input=drumInputs[key];
+     if(Number.isInteger(value)&&value>=Number(input.min)&&value<=Number(input.max)){
+      delete drumChanges[key];
+      input.value=value
+     }
+    }
+    if(typeof playing==='boolean'&&!drumToggle.disabled)setPlayback(playing);
+    return
+   }
    if(msg.drums){
     const d=msg.drums;
     if(d.action==='edit'){
      drumFlight=false;flushDrums()
     }else if(d==='stop'||d.action==='start'){
      stopPending=false;
-     drumPlaying=d!=='stop';
-     try{sessionStorage.setItem(playbackKey,String(drumPlaying))}catch{}
-     paintDrums();
+     setPlayback(d!=='stop');
      if(disconnectTimer!==null)stop('Disconnected')
     }
     return

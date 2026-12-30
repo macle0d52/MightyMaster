@@ -37,11 +37,15 @@ def check(browser, path):
     page.on("websocket", sockets.append)
     page.goto(url)
     page.wait_for_selector("#star[aria-pressed]")
-    assert json.loads(path.read_text()) == dict(master=71, limitMaster=True, knobKeys=True,
+    assert json.loads(path.read_text()) == dict(serverPort=8769, master=71, limitMaster=True, knobKeys=True,
         syncKnobs=False, liveQR=False, showTiming=True, favorites=["master-of-puppets", "missing"])
     assert page.input_value("#master") == "25"
     assert page.get_attribute("#star", "aria-pressed") == "true"
     page.click("#openSettings")
+    assert page.input_value("#serverPort") == "8769"
+    page.fill("#serverPort", "18771")
+    page.click("#savePort")
+    page.wait_for_selector('#portHelp:has-text("Saved 18771")')
     page.uncheck("#limitMaster")
     assert page.input_value("#master") == "25"
     page.click("#settings .close")
@@ -53,6 +57,7 @@ def check(browser, path):
     page.goto(url)
     page.wait_for_selector("#star[aria-pressed]")
     assert page.input_value("#master") == "71"
+    assert page.input_value("#serverPort") == "18771"
     assert not page.is_checked("#limitMaster")
     assert page.is_checked("#knobKeys") and page.is_checked("#showTiming")
     assert not page.is_checked("#syncKnobs")

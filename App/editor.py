@@ -1,5 +1,6 @@
 """Loopback QR editor with optional BLE amp audition."""
 import asyncio
+import ports
 import anyio
 import ble_probe
 import gear
@@ -27,7 +28,8 @@ from tone import resolve
 
 ROOT = Path(__file__).resolve().parent
 SAVED = DATA / "Presets"
-ORIGIN = "http://127.0.0.1:8769"
+ORIGIN = ports.origin(ports.configured())
+INSTANCE = uuid4().hex
 app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 BLOCKS = [
     ("GATE", "Noise gate", 2, None, ["Noise Gate"], 3),
@@ -188,18 +190,19 @@ async def local(request, call_next):
     if opaque:
         response.headers["Access-Control-Allow-Origin"] = "null"
     response.headers.update({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
-        "Content-Security-Policy":f"default-src {ORIGIN}; connect-src {ORIGIN} ws://127.0.0.1:8769; img-src {ORIGIN} data:; style-src {ORIGIN} 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"})
+        "Content-Security-Policy":f"default-src {ORIGIN}; connect-src {ORIGIN} ws://{ORIGIN.split('//')[1]}; img-src {ORIGIN} data:; style-src {ORIGIN} 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"})
     return response
 
 
 @app.get("/health")
 def health():
-    return {"status":"ok","service":"mighty-master"}
+    return {"status":"ok","service":"mighty-master","instance":INSTANCE}
 
 
 @app.get("/")
 def home():
-    return FileResponse(ROOT/"editor.html")
+    page = (ROOT / "editor.html").read_text("utf8")
+    return HTMLResponse(page.replace("</head>", f'<meta name="editor-origin" content="{ORIGIN}"></head>'))
 
 
 @app.get("/editor.js")
@@ -301,6 +304,9 @@ async def live(ws: WebSocket):
                         # including zero, instead of restoring a stale preset.
                         if air.source_level is not None:
                             await air.set_master(air.master)
+                    if air.drum_panel:
+                        panel, air.drum_panel = air.drum_panel, {}
+                        await ws.send_json({"drumPanel": panel})
                     if air.knobs and not air.channel_notice.is_set():
                         data = bytearray(unpack(current["qr"]))
                         values = panel_values(data, SLOTS, air.knobs)
@@ -327,13 +333,14 @@ async def live(ws: WebSocket):
                                                  return_when=asyncio.FIRST_COMPLETED)
                     if notice in done:
                         notice = None
-                    if incoming not in done or air.channel_notice.is_set() or air.knobs:
+                    if incoming not in done or air.channel_notice.is_set() or air.knobs or air.drum_panel:
                         continue
                     message = incoming.result()
                     incoming = None
                     if isinstance(message, dict) and set(message) == {"syncKnobs"}:
                         if type(message["syncKnobs"]) is not bool:
                             raise ble_probe.AirError("Invalid knob sync setting.")
+                        air.tempo_parts.clear()
                         air.sync_knobs = message["syncKnobs"]
                         continue
                     # A read-only hover must not invalidate a pending save confirmation.
@@ -566,7 +573,7 @@ def conversion(qr, choices=None):
 
 SETTINGS = DATA / "settings.json"
 SETTINGS_LOCK = RLock()
-DEFAULTS = dict(liveQR=True, knobKeys=False, syncKnobs=True, showTiming=False,
+DEFAULTS = dict(serverPort=ports.DEFAULT_PORT, liveQR=True, knobKeys=False, syncKnobs=True, showTiming=False,
                 master=25, limitMaster=True, favorites=[])
 
 
@@ -576,6 +583,8 @@ def validate_settings(values):
     for name, value in values.items():
         if type(value) is not type(DEFAULTS[name]):
             raise ValueError("Invalid setting type.")
+        if name == "serverPort" and not ports.valid(value):
+            raise ValueError("Invalid or browser-restricted port.")
         if name == "master" and not 0 <= value <= 100:
             raise ValueError("Invalid Master value.")
         if name == "favorites":

@@ -13,6 +13,12 @@ SWITCHES = {"Bright": (0, 127), "Contour": (0, 64, 127)}
 DEFAULT_MASTER = 25
 TONE_CC = {14, 15, 80}
 PANEL_CC = {79, 81, 85, 87} | TONE_CC
+DRUM_PLAY_CC = 122
+DRUM_STYLE_CC = 123
+DRUM_LEVEL_CC = 125
+DRUM_CC = {DRUM_PLAY_CC, DRUM_STYLE_CC, DRUM_LEVEL_CC}
+FEEDBACK_CC = PANEL_CC | DRUM_CC
+TEMPO_CC = {99, 98, 6, 38}
 ECHO_SECONDS = 0.35
 
 
@@ -41,7 +47,7 @@ def amp_packet(name, value, master=DEFAULT_MASTER):
 # lib/bluetooth/devices/communication/plugAirCommunication.dart.
 def drum_packets(settings):
     if settings == "stop":
-        controls = [(122, 0)]
+        controls = [(DRUM_PLAY_CC, 0)]
     else:
         limits = {"style": (0, 10), "bpm": (40, 239), "level": (0, 100)}
         if not isinstance(settings, dict) or settings.get("action") not in ("start", "apply", "edit"):
@@ -55,14 +61,14 @@ def drum_packets(settings):
                 raise AirError("Invalid drum value.")
         controls = []
         if "level" in fields:
-            controls.append((125, settings["level"] * 127 // 100))
+            controls.append((DRUM_LEVEL_CC, settings["level"] * 127 // 100))
         if "style" in fields:
-            controls.append((123, settings["style"]))
+            controls.append((DRUM_STYLE_CC, settings["style"]))
         if "bpm" in fields:
             tempo = (settings["bpm"] - 40) * 16384 // 200
             controls.extend([(98, 6), (99, 38), (6, tempo >> 7), (38, tempo & 127)])
         if settings["action"] == "start":
-            controls.append((122, 127))
+            controls.append((DRUM_PLAY_CC, 127))
     return [bytes((128, 128, 176, cc, value)) for cc, value in controls]
 
 
@@ -92,15 +98,45 @@ class Air:
         self.activity = asyncio.Event()
         self.sync_knobs = False
         self.knobs = {}
+        self.drum_panel = {}
+        self.tempo_parts = []
+        self.tempo_started = 0.0
         self.recent_writes = {}
 
     async def write_midi(self, packet, *, response):
-        if len(packet) == 5 and packet[2] == 176 and packet[3] in PANEL_CC:
+        if len(packet) == 5 and packet[2] == 176 and packet[3] in FEEDBACK_CC:
             # Filter only a short, exact loopback, including scaled CC81 and mutes.
             self.recent_writes[packet[3:]] = perf_counter()
         await self.client.write_gatt_char(MIDI, packet, response=response)
 
+    def receive_tempo(self, cc, value):
+        # Air 2.3 sends selectors in the opposite order from the PC command.
+        now = perf_counter()
+        if cc == 99:
+            self.tempo_parts = [6] if value == 6 else []
+            self.tempo_started = now
+        elif now - self.tempo_started > 0.5:
+            self.tempo_parts.clear()
+        elif cc == 98 and value == 38 and self.tempo_parts == [6]:
+            self.tempo_parts.append(value)
+        elif cc == 6 and len(self.tempo_parts) == 2:
+            self.tempo_parts.append(value)
+        elif cc == 38 and len(self.tempo_parts) == 3:
+            raw = (self.tempo_parts[2] << 7) | value
+            self.tempo_parts.clear()
+            self.drum_panel["bpm"] = min(239, 40 + round(raw * 200 / 16384))
+            self.activity.set()
+        else:
+            self.tempo_parts.clear()
+
     def receive(self, _, data):
+        valid_cc = (len(data) == 5 and data[0] & 0x80 and data[1] & 0x80
+                    and data[2] == 176 and data[4] < 128)
+        if valid_cc and data[3] in TEMPO_CC:
+            if self.sync_knobs:
+                self.receive_tempo(data[3], data[4])
+            return
+        self.tempo_parts.clear()
         # A notification is a hint only. Never use its channel byte as a Level source.
         if (len(data) in (4, 5) and data[0] & 0x80 and data[1] & 0x80 and
                 ((len(data) == 5 and data[2:4] == b"\xb0\x31") or
@@ -109,8 +145,22 @@ class Air:
             self.channel_notice.set()
             self.activity.set()
             return
-        if (len(data) == 5 and data[0] & 0x80 and data[1] & 0x80 and
-                data[2] == 176 and data[3] in PANEL_CC and data[4] < 128):
+        if valid_cc and data[3] in FEEDBACK_CC:
+            if data[3] in DRUM_CC:
+                # Global controls are independent of the channel and QR draft.
+                if self.sync_knobs:
+                    sent = self.recent_writes.pop(bytes(data[3:]), None)
+                    if sent is None or perf_counter() - sent > ECHO_SECONDS:
+                        if data[3] == DRUM_LEVEL_CC:
+                            self.drum_panel["level"] = round(data[4] * 100 / 127)
+                        elif data[3] == DRUM_STYLE_CC:
+                            if data[4] <= 10:
+                                self.drum_panel["style"] = data[4]
+                        elif data[4] in (0, 127):
+                            self.drum_panel["playing"] = data[4] == 127
+                        if self.drum_panel:
+                            self.activity.set()
+                return
             if self.sync_knobs and not self.channel_notice.is_set():
                 sent = self.recent_writes.pop(bytes(data[3:]), None)
                 if sent is None or perf_counter() - sent > ECHO_SECONDS:

@@ -1,5 +1,6 @@
 """Browser regression against the running editor. Replace WebSocket before scripts run."""
 import json
+import editor
 from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 from test_native_qr import NATIVE
@@ -29,7 +30,7 @@ def check(browser):
           close(){this.readyState=3}
         };
     """.replace("SNAPSHOT", json.dumps(snapshot)))
-    page.goto("http://127.0.0.1:8769/")
+    page.goto(f"{editor.ORIGIN}/")
     page.wait_for_selector("#verified.ready")
     page.click("#connect")
     page.wait_for_selector("#arm:enabled")

@@ -55,7 +55,7 @@ class LiveTest(unittest.TestCase):
         self.client = self.enterContext(TestClient(editor.app, base_url=editor.ORIGIN))
 
     def open(self, origin=editor.ORIGIN):
-        return self.client.websocket_connect("ws://127.0.0.1:8769/live", headers={"origin": origin})
+        return self.client.websocket_connect(f"{editor.ORIGIN.replace('http:', 'ws:')}/live", headers={"origin": origin})
 
     def test_panel_frames_and_switch_models(self):
         from preset_transfer import panel_values
@@ -111,7 +111,7 @@ class LiveTest(unittest.TestCase):
                                      {offset: expected})
 
     def test_knob_sync_no_feedback_or_stale_write(self):
-        with self.client.websocket_connect("ws://127.0.0.1:8769/live?master=25&knobs=1", headers={"origin":editor.ORIGIN}) as ws:
+        with self.client.websocket_connect(f"{editor.ORIGIN.replace('http:', 'ws:')}/live?master=25&knobs=1", headers={"origin":editor.ORIGIN}) as ws:
             initial = ws.receive_json()
             self.assertTrue(initial["syncKnobs"])
             air = self.device.air
@@ -145,6 +145,72 @@ class LiveTest(unittest.TestCase):
             turn("80 80 b0 57 55")
             self.assertEqual(ws.receive_json()["knobs"], {"34":67})
 
+    def test_pattern_and_tap_feedback(self):
+        air = self.device.air
+        with self.client.websocket_connect(editor.ORIGIN.replace("http:", "ws:") +
+                "/live?master=25&knobs=1", headers={"origin": editor.ORIGIN}) as ws:
+            ws.receive_json()
+            self.device.writes.clear()
+            def replay(seq):
+                for code in seq.split():
+                    air.receive(None, bytes.fromhex("8080b0" + code))
+            for seq, expected in [
+                ("7b03", {"style":3}),
+                ("6306 6226 06 7b04", {"style":4}),
+                ("6306 6226 0633 2619 7b05", {"style":5, "bpm":120}),
+                ("6306 6226 0621 2675", {"bpm":93}),
+                ("6306 6226 0600 2600", {"bpm":40}),
+                ("6306 6226 067f 267f", {"bpm":239}),
+            ]:
+                ws.portal.call(replay, seq)
+                self.assertEqual(ws.receive_json(), {"drumPanel":expected})
+            self.assertFalse(self.device.writes)
+
+    def test_tempo_validation(self):
+        air = self.device.air
+        def feed(seq):
+            for code in seq.split():
+                air.receive(None, bytes.fromhex("8080b0" + code))
+        feed("6306 6226 0633 2619 7b05")
+        air.sync_knobs = True
+        feed("7b0b 6206 6326 0633 2619 6305 6226 0633 2619")
+        feed("6306 6226 0633 2680 2619")
+        with patch.object(ble_probe, "perf_counter", return_value=1):
+            feed("6306 6226 0633")
+        with patch.object(ble_probe, "perf_counter", return_value=2):
+            feed("2619")
+        self.assertFalse(air.drum_panel)
+        for bpm in range(40,240):
+            raw = (bpm - 40) * 16384 // 200
+            feed(f"6306 6226 06{raw >> 7:02x} 26{raw & 127:02x}")
+            self.assertEqual(air.drum_panel.pop("bpm"), bpm)
+
+    def test_drum_panel(self):
+        air = self.device.air
+        air.receive(None, bytes.fromhex("80 80 b0 7d 32"))
+        self.assertFalse(air.drum_panel)
+        with self.client.websocket_connect(editor.ORIGIN.replace("http:", "ws:") +
+                "/live?master=25&knobs=1", headers={"origin": editor.ORIGIN}) as ws:
+            ws.receive_json()
+            self.device.writes.clear()
+            before = air.master, air.source_level
+            def turn(cc, value):
+                ws.portal.call(air.receive, None, bytearray([128, 128, 176, cc, value]))
+            turn(122, 1)
+            turn(125, 128)
+            for cc, raw, event in [(122,127,dict(playing=True)), (125,33,dict(level=26)),
+                                   (125,0,dict(level=0)), (125,127,dict(level=100)),
+                                   (122,0,dict(playing=False))]:
+                turn(cc, raw)
+                self.assertEqual(ws.receive_json(), {"drumPanel": event})
+            self.assertEqual(before, (air.master, air.source_level))
+            self.assertFalse(self.device.writes)
+            ws.send_json({"drums":{"action":"edit","level":10}})
+            self.assertIn("drums", ws.receive_json())
+            turn(125, 12)
+            turn(79, 72)
+            self.assertEqual(ws.receive_json()["knobRevision"], 1)
+
     def test_knob_echo_and_invalid_messages(self):
         air = self.device.air
         air.sync_knobs = True
@@ -161,13 +227,13 @@ class LiveTest(unittest.TestCase):
         for master,code in [(0,0),(5,5),(25,28)]:
             self.device = FakeMidi()
             with patch.object(ble_probe, "connect", self.device.connect), self.client.websocket_connect(
-                    f"ws://127.0.0.1:8769/live?master={master}", headers={"origin":editor.ORIGIN}) as ws:
+                    f"{editor.ORIGIN.replace('http:', 'ws:')}/live?master={master}", headers={"origin":editor.ORIGIN}) as ws:
                 reply = ws.receive_json()
                 self.assertEqual((reply["master"],reply["sourceLevel"]),(master,90))
                 self.assertEqual(self.device.writes,[bytes([128,128,176,81,code])])
 
     def test_bad_initial_master_does_not_write(self):
-        with self.client.websocket_connect("ws://127.0.0.1:8769/live?master=101",
+        with self.client.websocket_connect(f"{editor.ORIGIN.replace('http:', 'ws:')}/live?master=101",
                                            headers={"origin":editor.ORIGIN}) as ws:
             self.assertIn("error",ws.receive_json())
             self.assertFalse(self.device.writes)
@@ -295,7 +361,7 @@ class TransferTest(unittest.TestCase):
         self.enterContext(patch.object(editor, "SAVED", Path(directory)))
         self.client = self.enterContext(TestClient(editor.app, base_url=editor.ORIGIN))
         self.ws = self.enterContext(self.client.websocket_connect(
-            "ws://127.0.0.1:8769/live", headers={"origin":editor.ORIGIN}))
+            f"{editor.ORIGIN.replace('http:', 'ws:')}/live", headers={"origin":editor.ORIGIN}))
         self.ws.receive_json()
         self.raw = bytearray(unpack(NATIVE))
         self.raw[12] = 33
