@@ -32,7 +32,18 @@ def check(browser):
     page.wait_for_selector("#verified.ready")
     page.click("#connect")
     page.wait_for_selector("#arm:enabled")
+    def panel_geometry():
+        return page.evaluate("""() => Array.from(
+            document.querySelectorAll('.work, #knobs, #knobs .dial, #knobs .extra, #preview'),
+            el => {
+                const rect = el.getBoundingClientRect();
+                return [rect.top + scrollY, rect.height];
+            })""")
+
+    before_live = panel_geometry()
     page.click("#arm")
+    assert page.is_visible("#knobs.onAir .extra")
+    assert panel_geometry() == before_live
 
     def expect(**values):
         page.wait_for_selector(".deliveryLine[aria-busy=true]", state="detached")
@@ -66,12 +77,12 @@ def check(browser):
     }""")
     page.check("#showTiming")
     page.click("#settings .close")
-    assert page.inner_text("#delivery")=="Last sent: AMP · Temporary changes"
+    assert page.locator(".deliveryLine > :visible").count()==0
     page.evaluate("window.noMidi=true")
     edit(13, 28)
     expect(k13=28)
     assert page.is_visible("#timing") and page.inner_text("#writeMs")=="10 ms"
-    assert page.inner_text("#delivery")=="Last sent: AMP · Temporary changes"
+    assert page.locator(".deliveryLine > :visible").count()==0
     page.evaluate("window.noMidi=false")
     assert page.inner_text("#diff")=="2 changes · Hover to view"
     page.hover("#diff")
@@ -82,8 +93,15 @@ def check(browser):
     assert page.is_visible("#changeList")
     page.keyboard.press("Escape")
     assert page.is_hidden("#changeList")
+    def repeat_tab(selector):
+        before = page.evaluate("[seq, commands.length]")
+        page.click(selector)
+        assert page.evaluate("[seq, commands.length]") == before
+
+    repeat_tab("#edited")
     page.click("#original")
     expect(k12=gain,k13=level)
+    repeat_tab("#original")
     assert page.is_disabled("#param12")
     page.click("#edited")
     expect(k12=34,k13=28)

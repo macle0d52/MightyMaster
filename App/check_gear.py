@@ -32,12 +32,34 @@ def check(browser, width):
     p.goto("http://127.0.0.1:8769/?ref=master-of-puppets")
     p.wait_for_selector("#gearOpen:enabled")
     p.wait_for_selector("#verified.ready")
+    assert p.is_visible("#drumToggle") and p.is_disabled("#drumToggle")
+    assert p.is_visible("header #library + #import")
+    assert p.locator("#channelPicker button:disabled").count()==7
+    assert p.is_disabled("#readAmp") and p.is_disabled("#restoreAmp")
+    assert p.is_disabled("#arm") and p.is_disabled("#drumTempo")
+    if width == 1280:
+        height = p.locator("#live").bounding_box()["height"]
+        for size in (820, 960, 1024, 1101, 1440, 1920, width):
+            p.set_viewport_size({"width": size, "height": 830})
+            assert p.locator("#live").bounding_box()["height"] == height, size
+            assert p.evaluate("""() => {
+                const box = id => document.getElementById(id).getBoundingClientRect();
+                const mid = id => box(id).top + box(id).height / 2;
+                return ['drumStyle','drumTempo','drumLevel','drumToggle'].every(
+                    id => Math.abs(mid(id) - mid('drumTitle')) < 1
+                ) && box('drumToggle').right <= box('drumPanel').right;
+            }"""), size
     p.click("#connect")
-    p.wait_for_selector("#liveBody")
+    p.wait_for_selector("#live.online #liveBody")
+    assert p.evaluate("""() => {
+        const box = id => document.getElementById(id).getBoundingClientRect();
+        return box('masterDial').right < box('connection').left &&
+               box('masterDial').right < box('drumPanel').left;
+    }""")
     gap=p.evaluate("""() => document.querySelector('#drumPanel').getBoundingClientRect().top -
         document.querySelector('#patch').parentElement.getBoundingClientRect().bottom""")
     assert gap==12,gap
-    p.click("#drumPanel summary")
+    assert p.is_visible("#drumToggle")
     p.wait_for_timeout(250)
     assert not p.evaluate("messages")
     for selector,delta,value in [("#drumTempo",-120,"101"),("#drumLevel",120,"9")]:
@@ -83,7 +105,7 @@ def check(browser, width):
     assert p.evaluate("messages.splice(0).map(m=>m.drums)")==[
         dict(action="edit",bpm=120),dict(action="edit",level=0),dict(action="edit",style=5,bpm=120),
         dict(action="start",bpm=120,level=0,style=5),dict(action="edit",style=3,bpm=120),"stop"]
-    p.click("#drumPanel summary")
+    assert p.is_visible("#drumTempo")
     assert p.is_enabled("#arm")
     p.click("#arm")
     p.hover("#master")
@@ -142,7 +164,7 @@ def check(browser, width):
     p.wait_for_timeout(180)
     if len(sys.argv)>1:
         p.locator("#gearBook").screenshot(path=str(Path(sys.argv[1])/f"book{width}.png"))
-    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert p.evaluate("document.documentElement.scrollWidth===Math.max(930,document.documentElement.clientWidth)")
     assert p.evaluate("document.getElementById('gearEntry').scrollWidth<=document.getElementById('gearEntry').clientWidth")
     p.fill("#gearSearch","Marshall JCM800")
     assert "Brit 800" in p.inner_text("#gearEntry")
@@ -158,7 +180,7 @@ def check(browser, width):
     p.click("#closeBook")
     assert p.evaluate("[encode(draft),messages.length]")==before
     assert p.get_attribute("#arm","aria-pressed")=="true"
-    p.click("#drumPanel summary")
+    assert p.is_visible("#drumTempo")
     p.fill("#drumTempo","120")
     p.evaluate("""()=>{
         messages.length=0;window.stopAck=false;
@@ -167,8 +189,18 @@ def check(browser, width):
     }""")
     p.wait_for_selector("#connect.primary")
     assert p.evaluate("closedAfterStop && messages.length===2 && messages[0].drums.action==='start' && messages[1].drums==='stop'")
+    assert p.is_visible("#drumToggle") and p.is_disabled("#drumToggle")
+    assert p.is_visible("header #library + #import")
+    assert p.locator("#channelPicker button:disabled").count()==7
+    assert p.is_disabled("#readAmp") and p.is_disabled("#restoreAmp")
+    assert p.is_disabled("#arm") and p.is_disabled("#drumTempo")
     p.click("#connect")
-    p.wait_for_selector("#liveBody")
+    p.wait_for_selector("#live.online #liveBody")
+    assert p.evaluate("""() => {
+        const box = id => document.getElementById(id).getBoundingClientRect();
+        return box('masterDial').right < box('connection').left &&
+               box('masterDial').right < box('drumPanel').left;
+    }""")
     p.evaluate("""()=>{
         messages.length=0;window.dropStop=true;
         document.querySelector('#drumToggle').click();

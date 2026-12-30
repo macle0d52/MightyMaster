@@ -68,7 +68,7 @@ function QR(manual=false){
  let local=++seq, text=encode(data());clearTimeout(timeout);
  $('generate').disabled=$('qrLive').disabled=false;
  $('qr').hidden=true;$('download').removeAttribute('href');$('download').setAttribute('aria-disabled','true');
- $('verified').className='';
+ $('verified').className='';$('verified').removeAttribute('title');
  if(!liveQR&&!manual){
   $('verified').textContent='Manual';
   $('preview').dataset.message='Select Generate to create a QR';
@@ -83,13 +83,15 @@ function QR(manual=false){
    $('download').download=(displayed().title.replace(/[^\p{L}\p{N}]+/gu,'-')+(viewA?'-A':dirty()?'-B':'')+'.png');
    $('download').setAttribute('aria-disabled','false');
    $('verified').textContent='Verified';$('verified').className='ready';
+   $('verified').title='QR decoded at full size and 232 × 232 px. Both match the preset data.';
   }catch(e){if(local===seq){$('verified').textContent='Failed';notify(e.message)}}
  },110)
 }
 function metadata(c){
  if(c.slug==='recovered')return 'Recovered draft · This tab';
+ if(c.liveCopy)return c.author;
  if(c.mightyAir)return 'Mighty Air · Channel snapshot';
- return [c.artist,c.saved?c.section:c.author,c.saved?c.output:c.variant?'Rhythm · Experiment':c.liveCopy?'Bluetooth MIDI':c.imported?'QR import':'Community'].filter(Boolean).join('  ·  ')
+ return [c.artist,c.saved?c.section:c.author,c.saved?c.output:c.variant?'Rhythm · Experiment':c.imported?'QR import':'Community'].filter(Boolean).join('  ·  ')
 }
 let pickingBase = false, comparison = null;
 function choose(c, original=null){
@@ -157,7 +159,27 @@ function status(){
  list.append(make('strong','','A · Original → B · Edit'),...diffs.map(line=>make('div','',line)))
 }
 const changes=$('diff').parentElement;
-changes.onmouseenter=changes.onfocusin=()=>changes.classList.remove('dismissed');
+function placeChanges(){
+ const list=$('changeList');
+ if(!list.offsetWidth)return;
+ const anchor=changes.getBoundingClientRect(),margin=12;
+ const width=document.documentElement.clientWidth-2*margin;
+ const above=anchor.top-margin,below=innerHeight-anchor.bottom-margin;
+ // Use the fewest columns that fit above or below the trigger.
+ for(let columns=1;columns<=Math.max(1,Math.floor(width/270));columns++){
+  list.style.columnCount=columns;
+  list.style.width=Math.min(width,columns*360)+'px';
+  if(list.offsetHeight<=Math.max(above,below))break;
+ }
+ const left=anchor.left+(anchor.width-list.offsetWidth)/2;
+ const top=list.offsetHeight<=below||below>=above?anchor.bottom:anchor.top-list.offsetHeight;
+ list.style.left=Math.max(margin,Math.min(left,width+margin-list.offsetWidth))+'px';
+ list.style.top=Math.max(margin,Math.min(top,innerHeight-margin-list.offsetHeight))+'px'
+}
+changes.onmouseenter=changes.onfocusin=()=>{changes.classList.remove('dismissed');placeChanges()};
+new MutationObserver(placeChanges).observe($('changeList'),{childList:true});
+window.addEventListener('resize',placeChanges);
+window.addEventListener('scroll',placeChanges);
 changes.onkeydown=e=>{if(e.key==='Escape')changes.classList.add('dismissed')};
 function renderChain(){
  $('chain').replaceChildren();
@@ -168,9 +190,13 @@ function renderChain(){
   btn.setAttribute('aria-label',s.label+' · '+m.name+(active?'':' (bypassed)'));
   btn.innerHTML='<span class="tag">'+s.slot+'</span><svg class="glyph" viewBox="0 0 64 44" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">'+glyphs[i]+'</svg>';
   btn.append(make('strong','',m.name));btn.onclick=()=>{block=i;redraw(false);$('chain').children[i].firstChild.focus({preventScroll:true})};
-  const led=make('button','led');led.disabled=locked()||s.switch===null;
-  led.title=s.slot+(s.switch===null?' always on':active?' · Bypass':' · Enable');led.setAttribute('aria-label',led.title);pressed(led,active);
-  led.onclick=()=>toggle(i);group.append(btn,led);$('chain').append(group)
+  group.append(btn);
+  if(s.switch!==null){
+   const led=make('button','led');led.innerHTML=icon('power');led.disabled=locked();
+   led.title=s.slot+(active?' · Bypass':' · Enable');led.setAttribute('aria-label',led.title);pressed(led,active);
+   led.onclick=()=>toggle(i);group.append(led)
+  }
+  $('chain').append(group)
  });
  $('active').textContent=slots.filter(s=>on(s)).length+' of 7 active'
 }
@@ -182,7 +208,8 @@ function redraw(refresh=true){
  $('model').replaceChildren(...s.models.map((item,i)=>new Option(Gear.option(s,item,m===item),i,false,m===item)));
  Gear.show(s,m);
  $('model').disabled=locked()||s.model===null;
- $('power').innerHTML=icon('power')+(s.switch===null?'Always on':active?'On':'Bypassed');
+ $('power').hidden=s.switch===null;
+ $('power').innerHTML=icon('power')+(active?'On':'Bypassed');
  pressed($('power'),active);$('power').disabled=locked()||s.switch===null;
  $('knobs').replaceChildren();$('knobs').style.setProperty('--n',m.controls.length);
  for(const p of m.controls)positionsByName[p.name]?modeControl(p):knob(p);
@@ -201,7 +228,9 @@ $('power').onclick=()=>toggle(block);
 function recall(action){
  const before=data().slice();
  if(action==='original'||action==='edited'){
-  viewA=action==='original'
+  const nextViewA=action==='original';
+  if(viewA===nextViewA)return;
+  viewA=nextViewA
  }else{
   if(historyLocked())return;
   viewA=false;
@@ -745,9 +774,11 @@ function liveControl(){
   clearTimeout(settleTimer);
   if(!dragging)settleTimer=setTimeout(finishKnob,180)
  }
+ let deliveredDraft=null;
  function showDelivery(text,compact=false){
+  deliveredDraft=text&&draft?draft.slice():null;
   delivery.classList.toggle('compact',compact);
-  delivery.title=compact?text:'';
+  delivery.title=text;
   delivery.textContent=text;
  }
  function progress(){
@@ -760,10 +791,11 @@ function liveControl(){
    button.classList.toggle('waitingForReply',waiting&&sendingChanges);
    button.disabled=!allowed||sendingChanges;
   }
+  if(deliveredDraft&&(!draft||!same(deliveredDraft,draft)||viewA))showDelivery('');
   const aligned=!adjusting&&eligible()&&acknowledged&&same(acknowledged,draft);
   if(armed)arm.disabled=false;
   else setAvailability(arm,aligned&&!viewA);
-  $('armHint').textContent=armed?'':
+  $('armHint').textContent=!preset||armed?'':
    viewA?'Select B to enable Live Control.':aligned?'':
    eligible()?'Send this draft to match the amp, or restore the saved channel.':
    'Send this draft or read the current channel to enable Live Control.';
@@ -775,11 +807,11 @@ function liveControl(){
    !same(audition,draft)?'Send your latest changes to the amp before saving.':
    'Choose an amp channel and confirm to overwrite it with the current preset.';
   setAvailability($('sendAmp'),ready&&!!preset);
-  setAvailability($('restoreAmp'),!operation&&!busy);
+  setAvailability($('restoreAmp'),!!preset&&!operation&&!busy);
   const canSave=!adjusting&&ready&&!!preset&&!!audition&&same(audition,draft);
   setAvailability($('saveAmp'),canSave,canSave||(ready&&armed&&editing&&!!audition));
-  $('transferHint').textContent=viewA?'Select B to send edits.':card&&draft[1]!==2?'Early preset · read only':'';
-  setAvailability(read,true);
+  $('transferHint').textContent=!preset?'':viewA?'Select B to send edits.':card&&draft[1]!==2?'Early preset · read only':'';
+  setAvailability(read,!!preset);
   for(const button of $('channelPicker').children)setAvailability(button,!!preset&&!busy&&!operation);
   const sending=$('sending');
   sending.parentElement.setAttribute('aria-busy',String(sendingChanges));
@@ -802,6 +834,9 @@ function liveControl(){
    if(reason!=='Disconnected')reason+=' Drum stop unconfirmed. Check the amp.'
   }
   drumSupported=false;stopPending=false;connect.disabled=false;
+  for(const input of Object.values(drumInputs))input.disabled=true;
+  drumToggle.disabled=true;
+  $('drumStatus').hidden=true;
   clearTimeout(previewTimer);previewFlight=null;channelCache.clear();
   resetDrumEdits();
   if(operation==='Saving channel…'&&reason.startsWith('Connection closed'))reason+=' Save and volume uncertain. Keep the guitar muted and check the amp.';
@@ -809,7 +844,7 @@ function liveControl(){
   finish();audition=linked=null;
   confirmed=masterFlight=null;knobRevision=undefined;lastTurn=null;
   const old=socket;socket=null;flight=null;preset=null;disable();old?.close();
-  panel.classList.remove('online');$('liveBody').hidden=true;
+  showInactiveChannels();
   connect.classList.add('primary');connect.textContent='Connect';state.textContent=reason
  }
  function flush(){
@@ -879,10 +914,6 @@ function liveControl(){
   acknowledged=flight.patch;
   if(audition)audition=acknowledged;
   if(showTiming.checked&&flight.start!==null)reportTiming(msg);
-  if(msg.blocks.length){
-   const summary='Last sent: '+msg.blocks.join(' · ')+' · Temporary changes';
-   if(delivery.textContent!==summary)showDelivery(summary,true);
-  }
   flight=null;sync();flush()
  }
  function finish(){
@@ -999,8 +1030,18 @@ function liveControl(){
    pressed(button,n===selected);
    button.onclick=()=>select(n);
    picker.append(button);
-   channelTip(button,n)
+   if(selected)channelTip(button,n)
   })
+ }
+ function showInactiveChannels(){
+  panel.classList.remove('online');
+  $('channelBar').hidden=false;
+  paintPicker('channelPicker',0,pickChannel);
+  for(const button of $('channelPicker').children)button.disabled=true;
+  $('patch').style.removeProperty('--channel-color');
+  $('patch').textContent='No channel selected';
+  showDelivery('');
+  resetTiming()
  }
  function showChannel(){
   rememberChannel(preset);
@@ -1017,7 +1058,8 @@ function liveControl(){
  function chooseChannel(snapshot){
   const match=channelCache.get(snapshot.channel)?.match;
   const channel='Mighty Air · Channel '+snapshot.channel;
-  const author=match?channel+(match.approximate?' · Likely library match':' · Library match'):'Saved channel';
+  const source=!match?'Saved channel':match.approximate?'Likely library match':'Library match';
+  const author=channel+' · '+source;
   choose({title:match?.name||channel,author,qr:snapshot.qr,
           slug:'amp',imported:true,liveCopy:true,snapshot})
  }
@@ -1029,7 +1071,7 @@ function liveControl(){
  }
  read.onclick=()=>{
   resetDrumEdits();
-  audition=linked=preset=null;disable();$('liveBody').hidden=true;
+  audition=linked=preset=null;disable();showInactiveChannels();
   socket.send(JSON.stringify({read:true}))
  };
  const drumInputs={bpm:$('drumTempo'),level:$('drumLevel'),style:$('drumStyle')};
@@ -1206,8 +1248,7 @@ function liveControl(){
     $('previousSound').textContent=msg.previousAmp?'Currently saved: '+
      (ticket.previousName?ticket.previousName+' · ':'')+msg.previousAmp+' / '+msg.previousCab:'';
     $('ampDestination').textContent='Overwrite NUX channel '+msg.channel+'?';
-    $('ampDetails').textContent=card.title+' · '+msg.amp+' / '+msg.cab+
-     ' · Save Level '+msg.storedLevel+' · Playback Master '+msg.master+'%';
+    $('ampDetails').textContent=card.title+' · '+msg.amp+' / '+msg.cab;
     confirmAmp.showModal();$('cancelAmp').focus();return
    }
    if(msg.applied){
@@ -1226,7 +1267,7 @@ function liveControl(){
     showDelivery('Channel '+preset.channel+' saved at Level '+bytes(preset.qr)[13]+
      '. Playback Master '+msg.master+'%. Previous sound in My presets.');return
    }
-   preset=msg;acknowledged=bytes(msg.working||preset.qr);disable();panel.classList.add('online');$('liveBody').hidden=false;
+   preset=msg;acknowledged=bytes(msg.working||preset.qr);disable();panel.classList.add('online');
    state.textContent='Connected';connect.textContent='Disconnect';
    showChannel();updateMaster();
    resetTiming();
@@ -1240,6 +1281,7 @@ function liveControl(){
    }
   }
  };
+ showInactiveChannels();
  window.addEventListener('pagehide',()=>stop('Disconnected'));
  return {sync,disable,send,progress,knobChanged,finishKnob,armed:()=>armed}
 }

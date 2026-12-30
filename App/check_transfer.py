@@ -208,7 +208,7 @@ def check_physical(page, ws, device):
     page.wait_for_selector("#channelPicker[data-channel='5']")
     assert page.get_attribute("#arm","aria-pressed")=="false"
     assert device.channel==4 and SAVE not in device.writes
-    page.click("#drumPanel summary")
+    assert page.is_visible("#drumToggle")
     page.click("#drumToggle")
     page.wait_for_selector("#drumToggle.playing:enabled")
     assert device.writes[-1][3:] == bytes([122,127])
@@ -286,7 +286,7 @@ def check(page, ws, device):
             }
             slider.value=25;
             slider.dispatchEvent(new Event('input'));
-            return document.documentElement.scrollWidth<=innerWidth;
+            return document.documentElement.scrollWidth===Math.max(930,document.documentElement.clientWidth);
         }"""), width
     page.locator("#master").hover()
     page.mouse.wheel(0,120)
@@ -305,7 +305,7 @@ def check(page, ws, device):
     assert page.is_hidden("#sendAmp")
     assert page.is_visible("#connect.primary")
     page.click("#connect")
-    page.wait_for_selector("#liveBody")
+    page.wait_for_selector("#live.online #liveBody")
     assert [p[3:] for p in device.writes]==[bytes([81,11])]
     device.writes.clear()
     assert page.inner_text("#patch").startswith("Amp channel 5 · ")
@@ -337,6 +337,8 @@ def check(page, ws, device):
             const centers=Array.from(document.querySelectorAll('.presetTools button,#diff'))
               .map(el=>el.getBoundingClientRect()).map(r=>r.top+r.height/2);
             return tools.top>credit.bottom && Math.abs(tools.left-credit.left)<1
+              && tools.height===54 && rect('#reset').right<tools.right
+              && ['#live','#chain','aside'].every(s=>Math.abs(rect(s).right-tools.right)<1)
               && rect('#save').right<rect('#original').left && Math.max(...centers)-Math.min(...centers)<1
         }"""),width
     assert page.is_visible("header #import") and not page.locator("header .mode").count()
@@ -399,7 +401,7 @@ def check(page, ws, device):
     assert page.inner_text("#patch").startswith("Amp channel 7 · ")
     page.wait_for_selector("#arm:enabled")
     assert page.is_disabled("#saveAmp")
-    assert "Channel 7 · Likely library match" in page.inner_text("#credit")
+    assert page.inner_text("#credit") == "Mighty Air · Channel 7 · Likely library match"
     assert page.evaluate("encode(draft)") == editor.pack(tone)
     assert page.input_value("#param13")=="1"
     page.evaluate("""()=>{
@@ -446,6 +448,8 @@ def check(page, ws, device):
     page.wait_for_selector("#ampWait",state="hidden")
     assert device.writes and SAVE not in device.writes
     assert page.inner_text("#delivery")=="Temporary preset sent · "+page.inner_text("#title")
+    assert page.is_visible(".deliveryLine #delivery") and page.is_hidden("#armHint")
+    assert page.locator(".deliveryLine > :visible").count()==1
     assert page.is_hidden("#transferHint")
     top = page.evaluate("document.querySelector('#knobs').offsetTop")
     page.get_by_role("slider",name="Bass knob").press("ArrowUp")
@@ -481,7 +485,9 @@ def check(page, ws, device):
     page.click("#saveAmp")
     page.wait_for_selector("#ampConfirm")
     assert "channel 5" in page.inner_text("#ampDestination")
-    assert "Save Level 90 · Playback Master 25%" in page.inner_text("#ampDetails")
+    details = page.inner_text("#ampDetails")
+    assert details.startswith(original_title + " · ") and " / " in details
+    assert "Save Level" not in details and "Playback Master" not in details
     previous=list(device.writes)
     page.click("#savePicker button:nth-child(7)")
     page.wait_for_selector("#savePicker[data-channel='7']")
@@ -528,7 +534,9 @@ def check(page, ws, device):
         assert device.writes[-1][-2:]==bytes([cc,127 if previous=="true" else 0])
     for slot,cc in [("AMP",75),("IR",71),("MOD",58),("DLY",88),("RVB",37),("EFX",12)]:
         page.click(f'[data-slot="{slot}"]')
-        assert page.is_disabled("#power")== (slot in ("AMP","IR"))
+        fixed = slot in ("AMP","IR")
+        assert page.is_hidden("#power") == fixed
+        assert page.locator(f'.block:has([data-slot="{slot}"]) .led').count() == (0 if fixed else 1)
         val = 1 if page.input_value("#model")=="0" else 0
         before = len(device.writes)
         page.select_option("#model",str(val))
@@ -597,7 +605,7 @@ def check(page, ws, device):
     assert len(list(editor.saved()))==1
     for width in (1280,390):
         page.set_viewport_size(dict(width=width,height=900))
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert page.evaluate("document.documentElement.scrollWidth===Math.max(930,document.documentElement.clientWidth)")
     assert not errors,errors
 
 

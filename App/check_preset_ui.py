@@ -9,9 +9,25 @@ def check(page):
     page.set_default_timeout(10000)
     page.goto("http://127.0.0.1:8769/")
     page.wait_for_selector("#verified.ready")
-    for width in (1100, 1280, 1440, 1920):
+    for width in (390, 820, 929, 930, 931, 1100, 1280, 1440, 1920):
         page.set_viewport_size(dict(width=width, height=850))
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert page.evaluate("document.documentElement.scrollWidth===Math.max(930,document.documentElement.clientWidth)")
+        assert page.evaluate("""()=>{
+          const box = s => document.querySelector(s).getBoundingClientRect();
+          const qr = box('.work aside'), rack = box('.work section');
+          return qr.left > rack.right && qr.top === rack.top
+            && Math.abs(qr.right - box('.presetTools').right) < 1;
+        }"""), width
+        assert page.evaluate("""()=>{
+            const root = document.scrollingElement;
+            const nested = [...document.querySelectorAll('header *,main *')].some(el =>
+                el.scrollWidth > el.clientWidth && ['auto','scroll'].includes(getComputedStyle(el).overflowX));
+            root.scrollLeft = root.scrollWidth;
+            const right = document.querySelector('.work aside').getBoundingClientRect().right;
+            const ok = root.scrollLeft === Math.max(0,930-root.clientWidth) && right <= root.clientWidth;
+            root.scrollLeft = 0;
+            return ok && !nested;
+        }"""), width
         assert page.is_hidden("#sendAmp") and page.is_hidden("#saveAmp")
         assert page.evaluate("""()=>{
           const rect=id=>document.getElementById(id).getBoundingClientRect();
@@ -80,6 +96,25 @@ def check(page):
     page.click("#qrLive")
     page.wait_for_selector("#verified.ready")
     assert len(previews)==3 and not errors, errors
+
+    page.evaluate("""()=>{
+      for(const slot of slots){
+        if(slot.switch!==null)draft[slot.switch]=on(slot)?0:1;
+        for(const control of model(slot).controls)
+          draft[control.offset]=draft[control.offset]===0?1:0;
+      }
+      status();
+    }""")
+    for width,height in [(930,570),(1280,720),(1920,1080)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        page.hover("#diff")
+        assert page.locator("#changeList").evaluate("""list=>{
+          const r=list.getBoundingClientRect();
+          return list.childElementCount>20 && r.height>0 &&
+            r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight &&
+            list.scrollHeight<=list.clientHeight && list.scrollWidth<=list.clientWidth;
+        }"""), width
+    assert not errors, errors
 
 
 if __name__ == "__main__":

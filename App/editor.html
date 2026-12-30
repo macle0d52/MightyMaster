@@ -14,6 +14,7 @@
 <header><div class="wrap top">
 <div class="identity"><svg viewBox="0 0 40 36" width="40" height="36" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 16v5m8-12v18m8-23v28m8-20v12m8-9v6"/></svg>Mighty Master</div>
 <span class="device">MIGHTY AIR <i>/</i> V2</span><div class="spacer"></div>
+<button id="library" data-icon="library">Preset library <span id="count"></span></button>
 <button id="import" data-icon="upload" title="Open a Mighty Air or Plug QR code, or convert a Plug Pro or Space preset for Mighty Air.">Import QR</button><input id="file" hidden type="file" accept="image/png,image/jpeg,image/webp">
 <button id="openSettings" data-icon="settings" aria-label="Settings" aria-haspopup="dialog" hidden><span>Settings</span></button>
 </div></header>
@@ -40,50 +41,49 @@
 </div>
 <output id="masterValue" for="master">25%</output>
 </div>
-<div id="liveBody" hidden>
+<div id="liveBody">
 <div class="liveRow">
-<div id="channelBar" hidden>
+<div id="channelBar">
 <span>Amp channels</span><div class="channelPicker" id="channelPicker" role="group" aria-label="Switch amp channels"></div>
 </div>
 <button id="arm" title="Apply edits and A/B changes to the amp as you play. Use Save to Amp to keep them." aria-pressed="false" disabled>Enable Live Control</button>
+<div class="deliveryLine">
 <span id="armHint"></span>
+<small id="delivery" role="status"></small>
+<small id="sending" role="status" hidden></small>
+<small id="transferHint"></small>
+</div>
 </div>
 <div class="liveRow"><span id="patch"></span>
 <div class="channelActions">
-<button id="readAmp" title="Load the current channel's saved preset into the editor.">Read current channel</button>
-<button id="restoreAmp" title="Restore the saved sound on the current amp channel. Your edits stay in the editor.">Restore channel</button>
+<button id="readAmp" disabled title="Load the current channel's saved preset into the editor.">Read current channel</button>
+<button id="restoreAmp" disabled title="Restore the saved sound on the current amp channel. Your edits stay in the editor.">Restore channel</button>
 </div>
-<div class="deliveryLine">
-<small id="delivery" role="status"></small>
-<small id="sending" role="status" hidden></small>
-</div>
-<small id="transferHint"></small>
 </div>
 <div id="timing" hidden>
 <span>Knob to reply <b id="totalMs"></b></span><span>Channel check <b id="checkMs"></b></span>
 <span>BLE write <b id="writeMs"></b></span><span id="median"></span>
 </div>
-<details id="drumPanel">
-<summary>Drum machine</summary>
+</div>
+<section id="drumPanel" aria-labelledby="drumTitle">
+<div id="drumTitle">Drum machine</div>
 <div class="liveRow">
-<label>Pattern <select id="drumStyle"><option>Metronome</option><option>Pop</option><option>Metal</option><option>Blues</option><option>Swing</option><option>Rock</option><option>Ballad Rock</option><option>Funk</option><option>R&B</option><option>Latin</option><option>Dance</option></select></label>
-<label>BPM <input id="drumTempo" type="number" min="40" max="239" required value="100"></label>
-<label>Level % <input id="drumLevel" type="number" min="0" max="100" required value="10"></label>
+<label>Pattern <select id="drumStyle" disabled><option>Metronome</option><option>Pop</option><option>Metal</option><option>Blues</option><option>Swing</option><option>Rock</option><option>Ballad Rock</option><option>Funk</option><option>R&B</option><option>Latin</option><option>Dance</option></select></label>
+<label>BPM <input id="drumTempo" disabled type="number" min="40" max="239" required value="100"></label>
+<label>Level % <input id="drumLevel" disabled type="number" min="0" max="100" required value="10"></label>
 <button type="button" id="drumToggle" disabled>Start</button>
 </div>
 <small role="status" id="drumStatus" hidden></small>
-</details>
-</div>
+</section>
 </section>
 <section class="titlebar">
-<button class="plain eyebrow" id="library" data-icon="library">Preset library <span id="count"></span></button>
 <div class="presetInfo"><div class="title"><h1 id="title">Loading presets…</h1><button class="plain" id="star" data-icon="star" aria-label="Favorite preset"></button></div>
 <div id="credit"></div></div>
 <div class="presetTools">
 <div class="actions">
 <button id="sendAmp" title="Play the current preset on the amp without overwriting the saved channel." class="primary" hidden disabled>Send to Amp</button>
 <button id="saveAmp" title="Use Send to Amp first, then choose a channel to overwrite." hidden disabled>Save to Amp…</button>
-<button id="save" title="Save a copy of the current preset to your library." class="primary" data-icon="save">Save as</button></div>
+<button id="save" title="Save a copy of the current preset to your library." class="primary" data-icon="save">Save as...</button></div>
 <div class="compare" role="group" aria-label="Compare and edit preset"><div class="tabs"><button id="original">A · Original</button><button id="edited">B · Edit</button></div>
 <div class="changes"><span id="diff" aria-describedby="changeList"></span>
 <div id="changeList" role="tooltip"></div></div>
@@ -101,7 +101,7 @@
 <section class="panel">
 <div class="paneltop">
 <div class="modelinfo"><span class="eyebrow" id="slot"></span><div class="pick"><select id="model" aria-label="Block model"></select></div><button id="gearRef" class="plain" hidden></button></div>
-<div class="spacer"></div><button id="power" data-icon="power"></button>
+<div class="spacer"></div><button hidden id="power" data-icon="power"></button>
 </div>
 <div class="rack"><i></i><i></i><div id="knobs"></div><i></i><i></i></div>
 </section>
@@ -158,7 +158,7 @@
 <p id="previousSound"></p>
 <p id="ampDetails"></p>
 <p>Confirming selects this channel and replaces its saved sound. A backup of the previous sound will be added to My presets.</p>
-<p><strong>Mute the guitar and remove headphones before saving.</strong> The amp briefly plays at the original Level, even at Master 0%. Master is reapplied after saving. Recalling the channel can play at full preset Level. Confirm within 60 seconds.</p>
+<p>Confirm within 60 seconds.</p>
 <div class="actions"><button id="cancelAmp" autofocus>Cancel</button><button id="writeAmp" class="primary">Overwrite channel</button></div></dialog>
 <div id="gearPeek" hidden></div>
 <dialog id="gearBook" aria-labelledby="gearHeading">
