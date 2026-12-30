@@ -73,18 +73,6 @@ def decode(qr):
     return blocks
 
 
-def rhythm(qr):
-    """One experimental alternative. Preserve the source family, reserved and bypassed fields."""
-    b = bytearray(unpack(qr))
-    if (b[:2], b[6], b[11], b[19]) != (b"\x06\x02", 5, 7, 4):
-        raise ValueError("Unexpected reference patch")
-    b[2:5] = bytes([1, 32, 55])
-    b[7:10] = bytes([75, 56, 7])
-    b[12:18] = bytes([55, 35, 44, 32, 62, 46])
-    b[20] = 50
-    return PREFIX + base64.b64encode(b).decode("ascii")
-
-
 def catalog():
     cards = json.loads((DATA / "air-20261227.json").read_text(encoding="utf8"))["cards"]
     unique = {}
@@ -94,17 +82,7 @@ def catalog():
         card["duplicate"] = unique.get(card["qr"])
         unique.setdefault(card["qr"], card["title"])
     ref = next(c for c in cards if c["slug"] == "master-of-puppets")
-    alt = dict(ref, slug="local-rhythm", variant=True, author="LocalAI", qr=rhythm(ref["qr"]))
-    cards = [ref, alt] + [c for c in cards if c != ref]
-    base = next(c for c in cards if c["slug"] == "jk-crunchy-rock")
-    patch = bytearray(unpack(base["qr"]))
-    if (AMPS[patch[11]], CABS[patch[19]]) != ("Dual Rect", "V412"):
-        raise ValueError("Unexpected JK Crunchy Rock amp or cabinet")
-    patch[12:18] = bytes([46, 73, 42, 72, 58, 55])
-    patch[5] = patch[26] = patch[31] = 0  # Bypass boost, delay and reverb.
-    cards.append(dict(base, slug="american-idiot", title="American Idiot", artist="Green Day",
-                      author="LocalAI", variant=True, duplicate=None,
-                      qr=PREFIX + base64.b64encode(patch).decode("ascii")))
+    cards = [ref] + [c for c in cards if c != ref]
     for c in cards:
         c["blocks"] = decode(c["qr"])
         c["header"] = list(unpack(c["qr"])[:2])

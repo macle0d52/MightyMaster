@@ -7,7 +7,6 @@ from playwright.sync_api import sync_playwright
 def check_sections(page):
     for ref, section in [("master-of-puppets", "Rhythm"),
                          ("master-of-puppets~bass38", "Rhythm"),
-                         ("local-rhythm", "Rhythm"), ("american-idiot", "Rhythm"),
                          ("jk-crunchy-rock~bass38", "Other")]:
         page.goto(f"{editor.ORIGIN}/chat?ref={ref}&action=save&output=hd650")
         page.wait_for_selector("#savebox", timeout=5000)

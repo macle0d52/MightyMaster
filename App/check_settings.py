@@ -85,15 +85,15 @@ def check_startup(browser, path):
     channel = next((c["slug"] for c in editor.library_state()["cards"] if c.get("channel")==1),
                    "default-preset-1")
     launch(channel)
-    select("specific", "american-idiot")
-    launch("american-idiot")
+    select("specific", "jk-crunchy-rock")
+    launch("jk-crunchy-rock")
     launch("master-of-puppets", "?ref=master-of-puppets")
-    launch("american-idiot")
+    launch("jk-crunchy-rock")
     select("default")
     launch(channel)
     select("last")
-    launch("american-idiot", "?ref=american-idiot")
-    launch("american-idiot")
+    launch("jk-crunchy-rock", "?ref=jk-crunchy-rock")
+    launch("jk-crunchy-rock")
     path.write_text(json.dumps(dict(startupMode="specific", startupPreset="gone")))
     launch(channel)
     page.close()
@@ -101,7 +101,7 @@ def check_startup(browser, path):
 
 def check_auto_connect(browser, path):
     from test_native_qr import NATIVE
-    path.write_text(json.dumps(dict(startupMode="specific", startupPreset="american-idiot",
+    path.write_text(json.dumps(dict(startupMode="specific", startupPreset="jk-crunchy-rock",
                                     master=71, limitMaster=True)))
     page = isolated_page(browser, path)
     page.set_default_timeout(5000)
@@ -131,7 +131,7 @@ def check_auto_connect(browser, path):
     launch()
     assert page.evaluate("attempts.length===1 && attempts[0].includes('master=25')")
     page.evaluate("reply({error:'Mighty Air not found.'})")
-    assert page.evaluate("card.slug==='american-idiot' && attempts.length===1")
+    assert page.evaluate("card.slug==='jk-crunchy-rock' && attempts.length===1")
     assert page.inner_text("#connect")=="Connect"
     launch("/?ref=master-of-puppets")
     assert page.evaluate("card.slug==='master-of-puppets' && !attempts.length")
@@ -142,7 +142,7 @@ def check_auto_connect(browser, path):
                   cab="V412", master=25, sourceLevel=None, syncKnobs=True))
     page.wait_for_function("()=>card.liveCopy && card.snapshot.channel===5")
     assert page.evaluate("attempts.length===1")
-    assert json.loads(path.read_text())["startupPreset"]=="american-idiot"
+    assert json.loads(path.read_text())["startupPreset"]=="jk-crunchy-rock"
     page.close()
 
 

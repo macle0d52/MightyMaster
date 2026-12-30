@@ -115,7 +115,7 @@ function QR(manual=false){
 }
 function presetSection(c){
  if(c.section)return c.section;
- return ['master-of-puppets','local-rhythm','american-idiot'].includes(c.slug.split('~')[0])?'Rhythm':'Other'
+ return c.slug.split('~')[0]==='master-of-puppets'?'Rhythm':'Other'
 }
 function metadata(c){
  if(c.slug==='recovered')return 'Recovered draft · This tab';
@@ -744,8 +744,7 @@ async function start(autoConnect){
  }
  const valid=initial.slug===ref&&params.has('ref')&&bytes(initial.qr)[1]===2;
  if(valid&&action==='compare'){
-  const sources=new Map([['american-idiot','jk-crunchy-rock'],['local-rhythm','master-of-puppets']]);
-  const source=ref.includes('~')?ref.split('~')[0]:sources.get(ref);
+  const source=ref.split('~')[0];
   const original=cards.find(c=>c.slug===source);
   if(original&&original.qr!==initial.qr){choose(initial,original);return}
   choose(initial);pickingBase=true;

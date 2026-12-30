@@ -13,6 +13,13 @@ tempo calculations and channel colors when building Mighty Master.
 See [Mightier Amp's MIT license](Mightier-Amp-LICENSE.txt) for the original
 copyright and permission notice.
 
+## Preset sources
+
+The 66 built-in presets come from [Mighty Patches](https://www.mightypatches.com/devices/nux-mighty-air-patches/).
+The catalog snapshot is dated December 27, 2026. Thanks to the contributors
+who shared their settings. The portable ZIP includes PRESET-SOURCES.txt
+with each preset title, contributor credit and original page.
+
 ## Update a portable installation without losing presets
 
 Use a new folder for each update. Keep the old folder intact for rollback.

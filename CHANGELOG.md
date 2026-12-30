@@ -18,7 +18,7 @@ Python runtime. Keep this package private.
 
 Extract into a new writable folder. Follow README.txt to back up Data,
 restore Presets and settings.json and verify the result before connecting.
-Keep the previous installation for rollback. The browser tab shows 1.0.0.
+Keep the previous installation for rollback.
 
 ### Known limitations
 

@@ -63,7 +63,7 @@ def compare(qr):
     print("\nAMP Level belongs to the preset. Check the overall Volume in Mightier Amp.")
     for card in catalog():
         original = unpack(card["qr"])
-        if raw != original and card["slug"] not in ("master-of-puppets", "local-rhythm"):
+        if raw != original and card["slug"] != "master-of-puppets":
             continue
         print(f"\n{card['title']} · {card['author']}")
         if raw == original:

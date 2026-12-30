@@ -20,14 +20,14 @@ class ToneTest(unittest.TestCase):
         for song in ("Metallica Master of Puppets", "MOP", "мастер оф паппетс"):
             match, cards = tone.find(song, "metal")
             self.assertEqual(match, "exact")
-            self.assertEqual([c["slug"] for c in cards], ["master-of-puppets", "local-rhythm"])
+            self.assertEqual([c["slug"] for c in cards], ["master-of-puppets"])
         self.assertEqual(len(tone.find("Boulevard of Broken Dreams")[1]), 2)
-        self.assertEqual(len(tone.find("Green Day")[1]), 3)
+        self.assertEqual(len(tone.find("Green Day")[1]), 2)
         self.assertEqual(tone.find("Unknown track"), ("missing", []))
         for style in ("", "metal", "rhythm"):
             match, fallback = tone.find("Enter Sandman", style)
             self.assertEqual(match, "style_only")
-            self.assertEqual(fallback[0]["slug"], "local-rhythm")
+            self.assertEqual(fallback[0]["slug"], "master-of-puppets")
         self.assertEqual(tone.find("Enter Sandman","clean")[1][0]["slug"],"clean-soda")
         self.assertEqual(tone.find("Metallica Enter Sandman")[0], "missing")
         self.assertEqual(tone.find("Smells Like Teen Spirit")[0], "related")
@@ -41,17 +41,12 @@ class ToneTest(unittest.TestCase):
         self.assertNotIn("show_both_refs", asyncio.run(Tools().tone_lookup("Linkin Park Numb")))
         self.assertNotIn("show_both_refs", asyncio.run(Tools().tone_lookup("Master of Puppets")))
 
-    def test_american_idiot(self):
-        for query in ("American Idiot", "greenday - american idiot", "Green Day American Idiot"):
-            match, cards = tone.find(query, "rock")
-            self.assertEqual((match, [c["slug"] for c in cards]), ("exact", ["american-idiot"]))
-        card = cards[0]
-        self.assertTrue(card["variant"])
-        self.assertEqual([b["model"] for b in card["blocks"] if b["on"]], ["Dual Rect", "V412"])
-        expected = bytearray(unpack(tone.resolve("jk-crunchy-rock")["qr"]))
-        expected[12:18] = bytes([46, 73, 42, 72, 58, 55])
-        expected[26] = expected[31] = 0
-        self.assertEqual(unpack(card["qr"]), expected)
+    def test_community_catalog(self):
+        self.assertEqual(len(catalog()), 66)
+        self.assertFalse(any(c["variant"] for c in catalog()))
+        for slug in ("american-idiot", "local-rhythm"):
+            with self.assertRaises(ValueError):
+                tone.resolve(slug)
 
     def test_all_presets(self):
         for c in catalog():
@@ -62,23 +57,25 @@ class ToneTest(unittest.TestCase):
         for key, offset in (("bass",14),("middle",15),("treble",16),("presence",17),
                             ("gain",12),("level",13),("threshold",3),("drive",9),("tone",8),
                             ("delay",30),("reverb",34)):
-            tag = "boulevard-of-broken-dreams-v-2" if key in ("delay","reverb") else "local-rhythm"
+            tag = "boulevard-of-broken-dreams-v-2" if key in ("delay","reverb") else "master-of-puppets"
+            if key == "threshold":
+                tag = "boulevard-of-broken-dreams-v-2"
             original = unpack(tone.resolve(tag)["qr"])
             variant = unpack(tone.resolve(tag+"~"+key+"13")["qr"])
             self.assertEqual([i for i in range(42) if original[i]!=variant[i]], [offset])
-        test = tone.resolve("local-rhythm~bass38~middle40")
+        test = tone.resolve("master-of-puppets~bass38~middle40")
         self.assertEqual(unpack(test["qr"])[14:16],bytes([38,40]))
-        self.assertEqual(unpack(tone.resolve("local-rhythm")["qr"])[14],44)
+        self.assertEqual(unpack(tone.resolve("master-of-puppets")["qr"])[14],75)
 
     def test_errors(self):
-        for bad in ("../../", "local-rhythm~bass101", "local-rhythm~bass-1", "local-rhythm~bass44",
-                    "master-of-puppets~threshold38", "mesa-jz~bass34", "local-rhythm~delay40",
-                    "local-rhythm~volume5", "local-rhythm~bass20" + "~bass25~bass50"*5):
+        for bad in ("../../", "master-of-puppets~bass101", "master-of-puppets~bass-1", "master-of-puppets~bass75",
+                    "master-of-puppets~threshold38", "mesa-jz~bass34", "master-of-puppets~delay40",
+                    "master-of-puppets~volume5", "master-of-puppets~bass20" + "~bass25~bass50"*5):
             with self.assertRaises(ValueError):
                 tone.resolve(bad)
 
     def test_editor_links(self):
-        ref = "american-idiot~bass38"
+        ref = "jk-crunchy-rock~bass38"
         doc, info = tone.card_result(ref, "hd650")
         self.assertNotIn("editor_links", info)
         url = "http://127.0.0.1:8769/chat?ref=" + ref
@@ -90,7 +87,7 @@ class ToneTest(unittest.TestCase):
         self.assertNotIn(b"action=", tone.card_result(early["slug"])[0].body)
 
     def test_embed(self):
-        doc, info = asyncio.run(Tools().tone_adjust("local-rhythm","bass",38,"speakers"))
+        doc, info = asyncio.run(Tools().tone_adjust("master-of-puppets","bass",38,"speakers"))
         self.assertIn(b'iframe:height', doc.body)
         self.assertIn(b'ResizeObserver', doc.body)
         png = re.search('base64,([^"]+)',doc.body.decode())[1]
@@ -100,7 +97,7 @@ class ToneTest(unittest.TestCase):
         self.assertEqual(tone.explain("T Screamer")["slot"],tone.explain("компрессор")["slot"])
 
     def test_log(self):
-        ref = "local-rhythm~bass38"
+        ref = "master-of-puppets~bass38"
         def record(text,output="speakers",score=4):
             return asyncio.run(Tools().tone_save(ref,output,"бас ровнее","rhythm","bridge",score,
                                                  [{"role":"user","content":text}],{}))
@@ -114,29 +111,29 @@ class ToneTest(unittest.TestCase):
             self.assertEqual(record(msg)["status"],"already_saved")
             self.assertEqual(len(tone.notes(ref,"speakers")),1)
             self.assertFalse(tone.notes(ref,"hd650"))
-            self.assertFalse(tone.notes("local-rhythm","speakers"))
+            self.assertFalse(tone.notes("master-of-puppets","speakers"))
             self.assertIn("error",record(msg,"../bad"))
 
     def test_bundle(self):
         namespace = {}
         exec(bundle(), namespace)
         self.assertEqual(namespace["DATA"],tone.DATA)
-        self.assertEqual(namespace["resolve"]("local-rhythm~bass38"),tone.resolve("local-rhythm~bass38"))
+        self.assertEqual(namespace["resolve"]("master-of-puppets~bass38"),tone.resolve("master-of-puppets~bass38"))
 
     def test_english_ui_and_bilingual_input(self):
         for topic in ("компрессор", "T Screamer", "гейт", *tone.GUIDE):
             guide = tone.explain(topic)
             self.assertNotRegex(guide["advice"], "[а-яА-ЯёЁ]")
-        for ref in ("master-of-puppets", "local-rhythm~bass38", "mesa-jz"):
+        for ref in ("master-of-puppets", "master-of-puppets~bass38", "mesa-jz"):
             doc, _ = tone.card_result(ref, "speakers")
             self.assertIn('lang="en"', doc.body.decode())
             self.assertNotRegex(doc.body.decode(), "[а-яА-ЯёЁ]")
         with tempfile.TemporaryDirectory() as folder, patch.object(tone, "DATA", Path(folder)):
             for msg, note in (("Please save my speaker feedback, tighter bass, 4 out of 5", "tighter bass"),
                               ("Запиши отзыв, динамики, бас плотнее, 4 из 5", "бас плотнее")):
-                result = asyncio.run(Tools().tone_save("local-rhythm", "speakers", note, rating=4,
+                result = asyncio.run(Tools().tone_save("master-of-puppets", "speakers", note, rating=4,
                     __messages__=[{"role":"user", "content":msg}]))
                 self.assertEqual(result["status"], "saved")
                 self.assertNotRegex(str(result), "[а-яА-ЯёЁ]")
-            self.assertEqual({n["note"] for n in tone.notes("local-rhythm", "speakers")},
+            self.assertEqual({n["note"] for n in tone.notes("master-of-puppets", "speakers")},
                              {"tighter bass", "бас плотнее"})

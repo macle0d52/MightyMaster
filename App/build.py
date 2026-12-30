@@ -26,15 +26,14 @@ def render(text):
 def build():
     cards = catalog()
     assert len({c['qr'] for c in cards if not c['variant']}) == 65
-    assert len({c['slug'] for c in cards}) == len(cards) == 68
+    assert len({c['slug'] for c in cards}) == len(cards) == 66
     assert search("Хочу играть Master of Puppets")[0]["slug"] == "master-of-puppets"
     assert search("green day")[0]["artist"] == "Green Day"
     assert search("zzzzzz") == []
     assert cards[0]["blocks"][1]["params"] == dict(Level=85, Tone=84, Drive=10)
     assert cards[0]["blocks"][2]["params"]["Middle"] == 9
     assert [b["on"] for b in cards[0]["blocks"]] == [False, True, True, True, False, False, False]
-    assert cards[1]["blocks"][2]["params"]["Gain"] == 55
-    assert cards[1]["qr"] != cards[0]["qr"]
+    assert not any(c["variant"] for c in cards)
     for bad in ("", PREFIX + "AA==", PREFIX + base64.b64encode(bytes(42)).decode()):
         try:
             unpack(bad)

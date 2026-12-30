@@ -15,11 +15,11 @@ GUITAR = "Epiphone Prophecy Les Paul Custom Plus GX · stock Gibson"
 ALIASES = {"greenday": "green day", "mop": "master of puppets", "мастер оф паппетс": "master of puppets",
            "металлика": "metallica", "грин дей": "green day", "нирвана": "nirvana",
            "локальный": "localai", "sweet child o mine": "sweet childo mine"}
-STYLES = {"thrash": "local-rhythm", "metal": "diezel-vh4-for-metalcore",
+STYLES = {"thrash": "master-of-puppets", "metal": "diezel-vh4-for-metalcore",
           "rock": "jk-crunchy-rock", "clean": "clean-soda", "lead": "sonido-lead",
           "blues": "cold-blues", "rhythm": "jk-crunchy-rock"}
 # Starting points only. No claim about the artist's signal chain.
-RHYTHM_HINTS = {"enter sandman": "local-rhythm", "battery": "local-rhythm",
+RHYTHM_HINTS = {"enter sandman": "master-of-puppets", "battery": "master-of-puppets",
                 "basket case": "jk-crunchy-rock"}
 OUTPUTS = ("speakers", "hd650")
 KNOBS = {"gain": (2, "Gain", 12), "level": (2, "Level", 13), "bass": (2, "Bass", 14),

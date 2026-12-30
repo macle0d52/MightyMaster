@@ -166,7 +166,7 @@ class EditorTest(unittest.TestCase):
             self.assertEqual(client.post("/api/save", headers=headers).status_code, 403)
 
     def test_ref(self):
-        result=self.client.post("/api/ref",json={"ref":"local-rhythm~bass38"}).json()
+        result=self.client.post("/api/ref",json={"ref":"master-of-puppets~bass38"}).json()
         self.assertEqual(unpack(result["qr"])[14],38)
         self.assertEqual(self.client.post("/api/ref",json={"ref":"missing"}).status_code,400)
         self.assertEqual(self.client.get("/api/library",headers={"host":"untrusted.example"}).status_code,403)
