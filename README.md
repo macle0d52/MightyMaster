@@ -19,7 +19,9 @@ The December 30, 2026 catalog includes 66 presets from the
 [Mighty Air collection](https://www.mightypatches.com/devices/nux-mighty-air-patches/)
 and 11 additional presets from the
 [Mighty Plug collection](https://www.mightypatches.com/devices/nux-mighty-plug-patches/).
-Five of the additional presets use the early read-only format.
+All 77 built-in presets are editable. Eight use V2 copies of early QR
+codes. Only the version byte changed. The sound has not been verified on
+hardware. External early-format QR imports still open in read-only mode.
 Default preset 5 and Blues share the same settings. A matching channel
 snapshot hides its numbered default in the library.
 

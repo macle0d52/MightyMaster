@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from air import catalog, decode, unpack
 from compare_qr import read_qr
-from test_native_qr import NATIVE
+from test_native_qr import NATIVE, early_fixture
 import editor
 
 
@@ -141,7 +141,7 @@ class EditorTest(unittest.TestCase):
         with TemporaryDirectory() as d, patch.object(editor,"SAVED",Path(d)/"copies"):
             form = dict(qr=NATIVE,title="Test one",section="Rhythm",output="HD 650")
             for item in [dict(form,title=" "),dict(form,output="Any path"),
-                         dict(form,qr=editor.resolve("mesa-jz")["qr"])]:
+                         dict(form,qr=early_fixture()["qr"])]:
                 self.assertEqual(self.client.post("/api/save",json=item).status_code,400)
             self.assertEqual(self.client.post("/api/save",json=form,headers={"origin":"https://example.org"}).status_code,403)
             self.assertFalse(editor.SAVED.exists())

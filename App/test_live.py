@@ -8,7 +8,7 @@ from starlette.websockets import WebSocketDisconnect
 import ble_probe
 import editor
 from air import unpack
-from test_native_qr import NATIVE
+from test_native_qr import NATIVE, early_fixture
 
 
 class FakeMidi:
@@ -377,7 +377,7 @@ class TransferTest(unittest.TestCase):
 
     def test_catalog(self):
         from preset_transfer import groups
-        for card in editor.catalog():
+        for card in [*editor.catalog(), early_fixture()]:
             data = editor.validate(card["qr"])
             if data[1] == 1:
                 with self.assertRaises(ble_probe.AirError):

@@ -14,6 +14,7 @@ from air import catalog, unpack
 from bundle import bundle
 from compare_qr import read_qr
 from webui import Tools
+from test_native_qr import early_fixture
 
 
 class ToneTest(unittest.TestCase):
@@ -60,8 +61,8 @@ class ToneTest(unittest.TestCase):
         new = {bytes(codes[k]) for k in added}
         self.assertEqual(len(new), 11)
         self.assertTrue(new.isdisjoint(bytes(codes[k]) for k in codes.keys() - added))
-        self.assertEqual(sum(q[1] == 1 for q in new), 5)
-        for slug, digest in (("chris-isaac-wicked-game", "de72acccb15e956e"),
+        self.assertTrue(all(q[1] == 2 for q in codes.values()))
+        for slug, digest in (("chris-isaac-wicked-game", "0cd4b5ade19e4c0d"),
                              ("rockman-man", "390fe8fc1055a5ff")):
             self.assertEqual(hashlib.sha256(codes[slug]).hexdigest()[:16], digest)
 
@@ -86,7 +87,7 @@ class ToneTest(unittest.TestCase):
 
     def test_errors(self):
         for bad in ("../../", "master-of-puppets~bass101", "master-of-puppets~bass-1", "master-of-puppets~bass75",
-                    "master-of-puppets~threshold38", "mesa-jz~bass34", "master-of-puppets~delay40",
+                    "master-of-puppets~threshold38", "master-of-puppets~delay40",
                     "master-of-puppets~volume5", "master-of-puppets~bass20" + "~bass25~bass50"*5):
             with self.assertRaises(ValueError):
                 tone.resolve(bad)
@@ -100,8 +101,12 @@ class ToneTest(unittest.TestCase):
         self.assertEqual(body.count(url), 3)
         self.assertIn(url + "&amp;action=compare", body)
         self.assertIn(url + "&amp;action=save&amp;output=hd650", body)
-        early = next(c for c in catalog() if c["header"][1] == 1)
-        self.assertNotIn(b"action=", tone.card_result(early["slug"])[0].body)
+
+    def test_external_early_qr_is_still_read_only(self):
+        with patch.object(tone, "catalog", return_value=[early_fixture()]):
+            with self.assertRaises(ValueError):
+                tone.resolve("mesa-jz~bass34")
+            self.assertNotIn(b"action=", tone.card_result("mesa-jz")[0].body)
 
     def test_embed(self):
         doc, info = asyncio.run(Tools().tone_adjust("master-of-puppets","bass",38,"speakers"))

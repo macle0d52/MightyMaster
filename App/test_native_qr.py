@@ -11,6 +11,14 @@ from compare_qr import read_qr
 NATIVE = "nux://MightyAmp:CwIAKS9/BVVUCn8HUFpLCVczfwQwAAEyPCgAAB4KFQABChcqAAAAAAAA"
 
 
+def early_fixture():
+    """Recreate the original 06 01 header for legacy import checks."""
+    card = next(c for c in catalog() if c["slug"] == "mesa-jz")
+    raw = bytes([6, 1]) + unpack(card["qr"])[2:]
+    qr = "nux://MightyAmp:" + base64.b64encode(raw).decode("ascii")
+    return dict(card, qr=qr, header=[6, 1])
+
+
 class NativeExportTest(unittest.TestCase):
     def test_master_of_puppets(self):
         reference = next(c for c in catalog() if c["slug"] == "master-of-puppets")
