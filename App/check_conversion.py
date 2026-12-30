@@ -1,4 +1,5 @@
 """Desktop smoke test using local QR fixtures and a simulated MIDI connection."""
+import base64
 from pathlib import Path
 
 from check_settings import isolated_page
@@ -7,6 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 import editor
 from compare_qr import read_payload
 from test_live import FakeMidi
+from test_native_qr import early_fixture
 
 CACHE = Path(__file__).resolve().parents[1] / "Data/BrowserFixtures"
 
@@ -101,9 +103,42 @@ def check(page):
     native = load("1-my-clean-clapton")
     page.wait_for_function("qr=>encode(draft)===qr",arg=native)
     assert not page.is_visible("#conversion")
+    assert not page.is_visible("#earlyImport")
+    raw = bytearray(editor.unpack(early_fixture()["qr"]))
+    raw[13] = 99
+    png = base64.b64decode(editor.preview(editor.pack(raw)).split(",")[1])
+    raw[1] = 2
+    page.fill("#param13", "22")
+    page.press("#param13", "Tab")
+    before = draft()
+    for attempt in range(3):
+        page.set_input_files("#file", dict(name="early.png", mimeType="image/png", buffer=png))
+        expect(page.locator("#earlyLevel")).to_have_text("Amp Level 99")
+        assert draft() == before
+        if attempt == 0:
+            page.click("#earlyImport .close")
+            assert draft() == before
+            continue
+        page.click("#openEarly")
+        if attempt == 1:
+            page.click("#confirm .close")
+            assert draft() == before
+        else:
+            page.click("#discard")
+    assert draft() == editor.pack(raw)
+    page.fill("#param13", "24")
+    page.press("#param13", "Tab")
+    raw[13] = 24
+    assert draft() == editor.pack(raw)
+    page.click("#save")
+    expect(page.locator("#commit")).to_have_text("Save to Converted")
+    page.click("#savebox .close")
     assert posts[0][0] == "settings" and "init" in posts[0][1]
-    assert posts[1] == ("settings", {"update": {"lastPreset": "master-of-puppets"}})
-    assert {name for name, _ in posts[2:]} == {"preview", "import", "convert"}
+    assert [body for name, body in posts[1:] if name == "settings"] == [
+        {"update": {"lastPreset": "master-of-puppets"}},
+        {"update": {"lastPreset": "1-my-clean-clapton"}},
+    ]
+    assert {name for name, _ in posts} == {"settings", "preview", "import", "convert"}
     assert not errors and not connections and not device.writes, (errors,connections)
 
 

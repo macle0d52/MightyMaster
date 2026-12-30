@@ -710,7 +710,14 @@ async function load(file){
   const title=file.name.replace(/\.[^.]+$/,'')||'Imported preset';
   if(result.conversion){reviewConversion(result.conversion,title);return}
   const found=cards.find(c=>c.qr===result.qr);
-  confirmChange(()=>choose(found||{title,qr:result.qr,slug:'import',imported:true,author:'Mightier Amp'}))
+  const open=()=>confirmChange(()=>choose(found||{
+   title,qr:result.qr,slug:'import',imported:true,author:'Mightier Amp',converted:!!result.earlySource
+  }));
+  if(!result.earlySource){open();return}
+  const dialog=$('earlyImport');
+  $('earlyLevel').textContent='Amp Level '+result.level;
+  $('openEarly').onclick=()=>{dialog.close();open()};
+  dialog.showModal()
  }catch(e){notify(e.message)}finally{importing=false;$('import').disabled=false}
 }
 $('import').onclick=()=>$('file').click();

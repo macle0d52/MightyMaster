@@ -636,7 +636,12 @@ def process(action, raw):
             raise ValueError("Use one clear NUX QR image with a white border.") from exc
         if qr.startswith(PREFIX) and len(qr)==len(PREFIX)+156:
             return conversion(qr)
-        validate(qr)
+        data = validate(qr)
+        # Only the verified Plug/Air 06 01 layout shares the V2 parameter bytes.
+        if data[:2] == bytes((6, 1)):
+            upgraded = pack(bytes((6, 2)) + data[2:])
+            validate(upgraded)
+            return {"qr": upgraded, "earlySource": qr, "level": data[13]}
         return {"qr":qr}
     form = json.loads(raw)
     if action == "settings":

@@ -41,6 +41,27 @@ class EditorTest(unittest.TestCase):
             self.assertEqual(self.client.post("/api/import",content=png).json()["qr"],qr)
         self.assertEqual(self.client.post("/api/import",content=b"bad").status_code,400)
 
+    def test_early_import_preserves_parameters(self):
+        qr = early_fixture()["qr"]
+        png = base64.b64decode(editor.preview(qr).split(",")[1])
+        result = self.client.post("/api/import", content=png).json()
+        self.assertEqual(result["earlySource"], qr)
+        raw = unpack(qr)
+        self.assertEqual(result["level"], raw[13])
+        self.assertEqual(unpack(result["qr"]), bytes((6, 2)) + raw[2:])
+        self.assertEqual(decode(result["qr"]), decode(qr))
+        self.assertEqual(result["qr"], editor.resolve("mesa-jz")["qr"])
+        with patch.object(editor, "read_payload", return_value=result["qr"]):
+            self.assertEqual(self.client.post("/api/import", content=png).json(),
+                             {"qr": result["qr"]})
+
+    def test_early_import_rejects_invalid_source(self):
+        for offset, value in [(0, 11), (1, 0), (1, 3), (11, 13), (13, 101)]:
+            raw = bytearray(unpack(early_fixture()["qr"]))
+            raw[offset] = value
+            with patch.object(editor, "read_payload", return_value=editor.pack(raw)):
+                self.assertEqual(self.client.post("/api/import", content=b"img").status_code, 400)
+
     def test_preview_rejects_invalid_data(self):
         for offset, value in [(0,1),(2,3),(11,13),(12,120),(19,25),(32,9)]:
             data = bytearray(unpack(NATIVE))

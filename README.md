@@ -21,7 +21,7 @@ and 11 additional presets from the
 [Mighty Plug collection](https://www.mightypatches.com/devices/nux-mighty-plug-patches/).
 All 77 built-in presets are editable. Eight use V2 copies of early QR
 codes. Only the version byte changed. The sound has not been verified on
-hardware. External early-format QR imports still open in read-only mode.
+hardware.
 Default preset 5 and Blues share the same settings. A matching channel
 snapshot hides its numbered default in the library.
 
@@ -130,6 +130,18 @@ with a white border. Keep the original image for future use.
 - **Mighty Plug Pro and Mighty Space** — supported QR presets open the
   **Convert to Mighty Air** preview. Conversion is experimental. Live
   device control is available only for Mighty Air V2.
+
+### Import an early Mighty Plug QR
+
+Mighty Master automatically converts supported early QR codes (06 01) to
+V2 (06 02). It changes only the version byte. The original image stays
+intact. The **Early QR converted to V2** warning shows the amp Level.
+Start with Master at 0% and raise it gradually. Sound may differ on hardware.
+
+Choose **Cancel** to keep your current draft or **Open editable preset**
+to continue. If the result matches a library preset, that preset opens.
+For a new conversion, use **Save as...** to save it under **Converted**.
+Importing alone does not save a preset or send it to the amp.
 
 ### Review a Plug Pro or Space preset
 

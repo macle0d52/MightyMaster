@@ -27,7 +27,9 @@ header{border-bottom:1px solid #292d31;background:#141619}.top{min-height:77px;g
 #conversionWarnings{margin:7px 0;padding-left:20px;font-size:14px}
 #conversionWarnings li+li{margin-top:4px}
 #conversionWarnings li::marker{color:var(--gold)}
-#conversion .actions{justify-content:flex-end}
+#earlyImport{width:min(475px,94vw)}
+#earlyWarning{color:var(--gold)}
+#earlyImport .actions,#conversion .actions{justify-content:flex-end}
 #replacements{display:flex;gap:12px}
 #replacements .replacement{flex:1;min-width:0;font-size:14px}
 #replacements label,#replacements small{display:block}

@@ -13,6 +13,8 @@ Python runtime. Keep this package private.
   with the original parameter values.
   Chris Isaac Wicked Game and Rockman man now match their source pages.
 - Preset library, favorites, A/B comparison and QR transfer.
+- Compatible early Mighty Plug QR imports automatically become editable
+  V2 copies. A warning shows amp Level before opening the result.
 - Direct QR import from Mighty Air and Mighty Plug. Experimental conversion
   from Mighty Plug Pro and Mighty Space with a preview of changes.
 - Physical and virtual channels, Master startup limit, Live Control,
