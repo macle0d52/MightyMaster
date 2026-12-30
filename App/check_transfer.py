@@ -94,6 +94,12 @@ def check_knob_sync(page, ws, device, tone=None):
     turn(81, 34)
     expect(page.locator("#param13")).to_have_value("27")
     assert page.input_value("#master") == "25"
+    # The next Master move scales the physical Level, not the saved channel.
+    page.locator("#master").fill("20")
+    page.wait_for_selector(".deliveryLine[aria-busy=true]",state="detached")
+    assert [list(packet[3:]) for packet in device.writes] == [[81,6]], device.writes
+    assert page.input_value("#param13") == "27" and gain.input_value() == "57"
+    device.writes.clear()
     turn(87, 85)
     page.click('[data-slot="RVB"]')
     expect(page.locator("#param34")).to_have_value("67")

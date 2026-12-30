@@ -13,20 +13,22 @@ A/B, preset transfer, Plug Pro and Space conversion, and panel TONE mapping
 for all 13 Mighty Air models. The 94 automated tests use simulated hardware.
 The measured MIDI values do not establish the audible response.
 
-## 1. Verify controls on hardware
+## 1. Hardware checks completed on 2026-12-30
 
-- Compare Twin Rvb and Jazz Clean Bright with MightyAmp. Sweep in both
-  directions and log CC80 around 63/64. Record firmware, repeatability and
-  any hysteresis. Keep the midpoint marked as an estimate until confirmed.
-- Check physical Volume against AMP Level and the next Master adjustment.
-  Verify that incoming changes do not echo or overwrite unrelated drafts.
-- Revisit the reported virtual channel 7 squeal. First collect the owner's
-  latest listening result. Replay the event order with mock MIDI before
-  any authorized hardware session. Separate physical recall, virtual
-  selection and Save to Amp. Stored Level can briefly bypass attenuation.
+- Bright switched near the TONE midpoint in MightyAmp for Twin Rvb and
+  Jazz Clean. Keep the estimated 63/64 boundary. Exact threshold and
+  hysteresis remain unmeasured. See TONE_SWEEP.md.
+- Verified physical Volume through the editor BLE handler on channel 5.
+  Level 5 left Master at 25%. Master 20% sent CC81=1 and Master 0% sent
+  CC81=0. No feedback observed. Stored channel bytes matched. Mock MIDI
+  covered draft preservation. No listening test.
+- Monitor the earlier virtual channel 7 squeal. On 2026-12-30 Ilia reported
+  no recurrence during channel switching. The cause remains unconfirmed.
+  If it returns, record the switching mode and event sequence, then replay
+  with mock MIDI before hardware testing. Stored Level can briefly bypass
+  attenuation during physical recall or Save to Amp.
 
-Exit when each observation has a reproducible record or an explicit unknown.
-Add regression cases for confirmed behavior. Keep hardware writes opt-in.
+Keep hardware writes opt-in.
 
 ## 2. Make preferences portable
 

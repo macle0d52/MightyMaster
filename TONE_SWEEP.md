@@ -44,3 +44,15 @@ It misses CC15 on Deluxe Rvb, Stageman and Class A30 (which also has Cut). It al
 control. Jazz Clean and Twin Rvb send intermediate CC80 values across the
 full range. Verify the Bright transition in MightyAmp before choosing a
 conversion to Off or On.
+
+## MightyAmp comparison on 2026-12-30
+
+Ilia observed Bright change from Off to On around the midpoint of physical
+TONE on Twin Rvb in MightyAmp. This is consistent with the editor estimate.
+The earlier CC80 capture crossed from 63 to 66 and back to 63 without a
+simultaneous app reading. Exact raw boundary and hysteresis remain unknown.
+
+On Jazz Clean, Ilia observed the Bright transition near 12 o'clock in both
+directions. The earlier Jazz Clean sweep included 64 to 63 and 63 to 66.
+Neither observation establishes an exact CC80 threshold or DSP response.
+Keep 0–63 Off and 64–127 On as an estimate for both models.
