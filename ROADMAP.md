@@ -9,7 +9,7 @@ See README.md for installation and rollback and CHANGELOG.md for release notes.
 
 - Edit and compare presets, manage favorites, transfer QR presets and
   convert supported Plug Pro and Space settings.
-- Recall physical or virtual channels, adjust Master, use Live Control,
+- Switch between physical channels 1–7, adjust Master, use Live Control,
   sync panel knobs across 13 amp models and control drum tempo and style.
 - Keep settings and favorites in Data/settings.json. Store user presets
   and channel snapshots under Data/Presets. Channel 1 is the default.
@@ -36,9 +36,6 @@ saving and reloading. Master of Puppets defaults to Rhythm.
   Existing cards retain their original URLs.
 - Keep Bright at the estimated 63/64 boundary on Twin Rvb and Jazz Clean.
   Measure the exact threshold and hysteresis if needed. See TONE_SWEEP.md.
-- Monitor the earlier virtual channel 7 squeal. No recurrence reported
-  on December 30. If it returns, record mode and event sequence and replay
-  with mock MIDI before hardware testing. The cause is unknown.
 - Before wider distribution, review third-party rights and prepare a
   sample catalog without personal material. Keep private builds local.
 

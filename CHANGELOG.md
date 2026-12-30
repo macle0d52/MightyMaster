@@ -17,7 +17,7 @@ Python runtime. Keep this package private.
   V2 copies. A warning shows amp Level before opening the result.
 - Direct QR import from Mighty Air and Mighty Plug. Experimental conversion
   from Mighty Plug Pro and Mighty Space with a preview of changes.
-- Physical and virtual channels, Master startup limit, Live Control,
+- Physical channel switching (1–7), Master startup limit, Live Control,
   panel synchronization, drum Style, BPM and tap tempo.
 - Configurable startup preset, optional Auto connect and server port.
 - Direct links to individual presets.

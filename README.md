@@ -13,6 +13,8 @@ tempo calculations and channel colors when building Mighty Master.
 See [Mightier Amp's MIT license](Mightier-Amp-LICENSE.txt) for the original
 copyright and permission notice.
 
+Special thanks to Mighty Patches for bringing all these presets together in one place. Thanks to the contributors who shared their settings.
+
 ## Preset sources
 
 The December 30, 2026 catalog includes 66 presets from the
@@ -24,10 +26,6 @@ codes. Only the version byte changed. The sound has not been verified on
 hardware.
 Default preset 5 and Blues share the same settings. A matching channel
 snapshot hides its numbered default in the library.
-
-Thanks to the contributors
-who shared their settings. Special thanks to Mighty Patches for bringing
-all these presets together in one place.
 
 The portable ZIP includes PRESET-SOURCES.txt
 with each preset title, contributor credit and original page.
