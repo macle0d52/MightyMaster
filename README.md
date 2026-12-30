@@ -110,6 +110,39 @@ to Channel 1, then the first available preset.
 Direct links take priority. Embedded cards do not change the choice.
 Opening a preset does not connect to or write to the amp.
 
+## Import presets from other NUX devices
+
+Use **Import QR** to choose a PNG, JPEG or WebP image. You can also drag
+the image into the editor or paste it with Ctrl+V. Use one clear QR code
+with a white border. Keep the original image for future use.
+
+- **Mighty Air and Mighty Plug** — compatible QR presets open directly.
+  If the QR matches a library entry, the editor opens that entry.
+- **Mighty Plug Pro and Mighty Space** — supported QR presets open the
+  **Convert to Mighty Air** preview. Conversion is experimental. Live
+  device control is available only for Mighty Air V2.
+
+### Review a Plug Pro or Space preset
+
+1. Compare the original signal chain with the Mighty Air preview. Read
+   **Changes to review** and check the resulting amp Level.
+2. If prompted, choose an Air amp or cabinet for each missing block.
+   A **Try** button selects a suggested model. You can choose a different
+   model from the list. A replacement amp starts at Level 20.
+3. Select **Open converted draft** to review the result in the editor.
+   **Cancel** keeps your current draft. Start with Master at 0% and
+   raise it gradually when listening.
+4. For a new draft, click **Save as...** and enter a name. Choose
+   **Save to Converted** if no replacement was required, or **Save to
+   Adapted** if you chose an amp or cabinet. Find the result under
+   **Converted** or **Adapted** in the library. Saving to the library
+   does not write a channel to the amp.
+
+A converted preset can sound different even when no replacement is needed.
+Mighty Air uses a fixed effect order and a single EFX slot. Separate EQ,
+unsupported effects, bypassed settings and global volume do not carry over.
+A custom cabinet impulse response (IR) cannot be recovered from its number.
+
 ## Desktop controls
 
 Drag a knob up or down, or scroll. Hold Shift while dragging for fine
