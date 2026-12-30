@@ -15,7 +15,12 @@ def check(page):
     errors, posts, connections = [], [], []
     device = FakeMidi()
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("request", lambda r: posts.append(r.url.split("/")[-1]) if r.method == "POST" else None)
+    def record(request):
+        if request.method == "POST":
+            endpoint = request.url.split("/")[-1]
+            posts.append((endpoint, request.post_data_json if endpoint == "settings" else None))
+
+    page.on("request", record)
     def intercept(socket):
         connections.append(socket.url)
         socket.on_message(device.writes.append)
@@ -96,7 +101,9 @@ def check(page):
     native = load("1-my-clean-clapton")
     page.wait_for_function("qr=>encode(draft)===qr",arg=native)
     assert not page.is_visible("#conversion")
-    assert posts[0] == "settings" and set(posts[1:]) <= {"preview","import","convert"}, posts
+    assert posts[0][0] == "settings" and "init" in posts[0][1]
+    assert posts[1] == ("settings", {"update": {"lastPreset": "master-of-puppets"}})
+    assert {name for name, _ in posts[2:]} == {"preview", "import", "convert"}
     assert not errors and not connections and not device.writes, (errors,connections)
 
 

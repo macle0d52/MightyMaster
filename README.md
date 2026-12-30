@@ -35,7 +35,7 @@ Use a new folder for each update. Keep the old folder intact for rollback.
      Live QR and other preferences)
 
    The result should be Data/Presets and Data/settings.json, never
-   Data/Data/Presets. Keep the new catalog, images, App and Runtime.
+   Data/Data/Presets. Keep the new catalog, App and Runtime.
    Do not transfer runtime.json or temporary files. If Windows reports
    a conflict, stop and check that the destination is a fresh extraction.
 5. Run the new BAT. With the amp off, open Library and check
@@ -62,9 +62,8 @@ folder. The BAT also accepts --no-browser in the current console, where
 cmd.exe may ask to terminate the batch job when you press Ctrl+C.
 
 In Settings, enter a Server port (1024–65535, excluding restricted ports)
-and select Save port. Restart the BAT to apply it. Updated LocalAI cards read the active port from Data/runtime.json
-and verify its instance ID at /health. When stopped, the saved port applies.
-The runtime file is temporary and does not need to be copied.
+and select Save port. Restart the BAT to apply it.
+Data/runtime.json is temporary and does not need to be copied.
 If the port is busy, first check for an existing editor. Press Enter for a
 suggested port, type a different port or press Q to quit. This choice lasts
 one launch. Avoid running two instances against the same Data folder.
@@ -73,7 +72,7 @@ On first launch without settings.json, the editor can import preferences
 from the current browser at the active port. A saved settings file takes
 precedence. Bluetooth requires a compatible Windows adapter.
 
-App contains the editor, static files, device code and tests. Runtime includes
+App contains the editor, static files and device code. Runtime includes
 CPython 3.12.16 and local dependencies. No system Python or AI server is needed.
 Git excludes Runtime and Data. A source checkout alone lacks the personal
 catalog and runtime. Review third-party content before redistribution.
@@ -85,7 +84,7 @@ attempt on the next standalone launch. The startup preset stays available
 during Bluetooth discovery and if the amp is unavailable. Use Connect to
 retry. A successful connection loads the saved settings of the active amp
 channel and applies Master just like manual Connect. It does not send the
-startup preset or enable Live Control. Direct preset links and LocalAI
+startup preset or enable Live Control. Direct preset links and embedded
 cards skip automatic connection.
 
 ## Startup preset
@@ -97,7 +96,7 @@ standalone editor. Save as... keeps edits. Unsaved drafts, temporary QR
 imports and live amp reads do not replace the remembered library preset.
 Specific preset pins a library entry. Missing entries fall back
 to Channel 1, then the first available preset.
-Direct links take priority. Embedded LocalAI cards do not change the choice.
+Direct links take priority. Embedded cards do not change the choice.
 Opening a preset does not connect to or write to the amp.
 
 ## Desktop controls
@@ -150,7 +149,8 @@ Disconnect requests a drum stop and waits for confirmation when supported.
 
 ## Developer checks
 
-From PowerShell in the project root run
+Use the development checkout with browser dependencies and test fixtures.
+The portable release omits these files. From PowerShell in the project root run
 
     .\Runtime\python.exe -I -B -m pip check
     Set-Location App
@@ -159,5 +159,5 @@ From PowerShell in the project root run
 With the editor running and Chrome installed, run each check_*.py file
 from App with the same interpreter. These checks use Playwright, temporary
 storage for mutations and simulated device traffic. The QR conversion check uses four local
-images in Data/BrowserFixtures. The compatibility helpers
+QR codes in Data/BrowserFixtures. The compatibility helpers
 webui.py and bundle.py are retained for regression tests only.
