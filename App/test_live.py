@@ -232,6 +232,32 @@ class LiveTest(unittest.TestCase):
                 self.assertEqual((reply["master"],reply["sourceLevel"]),(master,90))
                 self.assertEqual(self.device.writes,[bytes([128,128,176,81,code])])
 
+    def test_startup_amp_channel(self):
+        for target in range(8):
+            device = FakeMidi()
+            device.channel = 1  # Physical channel 2 at power-on.
+            query = "?master=25" + (f"&startupAmpChannel={target}" if target else "")
+            with patch.object(ble_probe, "connect", device.connect), self.client.websocket_connect(
+                    editor.ORIGIN.replace("http:", "ws:") + "/live" + query, headers={"origin": editor.ORIGIN}) as ws:
+                first = ws.receive_json()
+                expected = target or 2
+                self.assertEqual((first["channel"], device.channel), (expected, expected-1))
+                self.assertEqual(first["master"], 25)
+                writes = [tuple(p[3:]) for p in device.writes]
+                self.assertEqual(writes, [(81, 28)] + (
+                    [(49, target-1), (81, 28), (81, 28)] if expected != 2 else []))
+                ws.send_json({"recallChannel": 3})
+                ws.receive_json()
+                ws.send_json({"read": True})
+                self.assertEqual(ws.receive_json()["channel"], 3)
+
+    def test_startup_amp_validation(self):
+        for query in ["startupAmpChannel=1", "master=25&startupAmpChannel=8",
+                      "master=25&startupAmpChannel=0", "master=25&startupAmpChannel=bad"]:
+            with self.client.websocket_connect(editor.ORIGIN.replace("http:", "ws:") + "/live?" + query, headers={"origin": editor.ORIGIN}) as ws:
+                self.assertIn("error", ws.receive_json())
+                self.assertFalse(self.device.writes)
+
     def test_bad_initial_master_does_not_write(self):
         with self.client.websocket_connect(f"{editor.ORIGIN.replace('http:', 'ws:')}/live?master=101",
                                            headers={"origin":editor.ORIGIN}) as ws:

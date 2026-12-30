@@ -19,7 +19,9 @@ Python runtime. Keep this package private.
   from Mighty Plug Pro and Mighty Space with a preview of changes.
 - Physical channel switching (1–7), Master startup limit, Live Control,
   panel synchronization, drum Style, BPM and tap tempo.
-- Configurable startup preset, optional Auto connect and server port.
+- Auto connect recalls physical channel 1 by default. Startup amp channel
+  offers channels 1–7 or Current channel. Manual Connect keeps the active slot.
+- Configurable startup preset and server port.
 - Direct links to individual presets.
 
 ### Upgrade

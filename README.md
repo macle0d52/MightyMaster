@@ -100,10 +100,19 @@ catalog and runtime. Review third-party content before redistribution.
 Settings > Auto connect is off by default. Enable it for one connection
 attempt on the next standalone launch. The startup preset stays available
 during Bluetooth discovery and if the amp is unavailable. Use Connect to
-retry. A successful connection loads the saved settings of the active amp
-channel and applies Master just like manual Connect. It does not send the
-startup preset or enable Live Control. Direct preset links and embedded
-cards skip automatic connection.
+retry. Direct preset links and embedded cards skip automatic connection.
+
+## Startup amp channel
+
+Settings > Startup amp channel applies only to Auto connect. Channel 1 is
+the default, including upgrades from versions without this setting. Select
+Channel 1–7 to recall that physical slot or Current channel to keep the
+amp selection. Manual Connect always keeps the active channel.
+
+On connection, the editor applies Master and loads the selected amp channel
+in place of the startup preset. It does not save to the amp, send the
+library preset or enable Live Control. Physical switching can briefly expose
+the stored Level. Keep the amp volume low when testing.
 
 ## Startup preset
 

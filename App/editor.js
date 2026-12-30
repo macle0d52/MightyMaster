@@ -758,7 +758,7 @@ async function start(autoConnect){
  }
  choose(initial);
  // Only a standalone launch may take over the amp. Preserve explicit preset links.
- if(autoConnect&&live&&!params.has('ref')&&!params.has('action'))$('connect').click();
+ if(autoConnect&&live&&!params.has('ref')&&!params.has('action'))live.autoStart();
  if(valid&&action==='save'){
   const output=params.get('output');
   if(output==='hd650'||output==='speakers')card={...card,output:output==='hd650'?'HD 650':'Speakers'};
@@ -775,6 +775,9 @@ function liveControl(settings){
   panel.hidden=true;return
  }
  let socket=null, preset=null, armed=false, flight=null, samples=[], timer=null;
+ const startupAmp=$('startupAmpChannel');
+ startupAmp.value=String(settings.startupAmpChannel??1);
+ startupAmp.onchange=()=>persist({startupAmpChannel:Number(startupAmp.value)});
  const autoConnect=$('autoConnect');
  autoConnect.checked=settings.autoConnect===true;
  autoConnect.onchange=()=>persist({autoConnect:autoConnect.checked});
@@ -1286,10 +1289,12 @@ function liveControl(settings){
   if(socket.readyState!==WebSocket.OPEN){stop('Connection closed.');return}
   if(!stopPending)socket.send(JSON.stringify({drums:'stop'}))
  }
- connect.onclick=()=>{
+ connect.onclick=()=>openConnection(false);
+ function openConnection(automatic){
   if(socket){disconnect();return}
   connect.classList.remove('primary');state.textContent='Disconnected';connect.textContent='Cancel';
-  const ws=socket=new WebSocket('ws://'+location.host+'/live?master='+master.valueAsNumber+'&knobs='+(syncKnobs.checked?1:0));
+  const target=automatic&&Number(startupAmp.value)?'&startupAmpChannel='+startupAmp.value:'';
+  const ws=socket=new WebSocket('ws://'+location.host+'/live?master='+master.valueAsNumber+'&knobs='+(syncKnobs.checked?1:0)+target);
   // Read the remaining slots serially so user commands can run between reads.
   let remaining=null;
   function readNextChannel(){
@@ -1437,7 +1442,7 @@ function liveControl(settings){
  };
  showInactiveChannels();
  window.addEventListener('pagehide',()=>stop('Disconnected'));
- return {sync,disable,send,progress,knobChanged,finishKnob,armed:()=>armed}
+ return {sync,disable,send,progress,knobChanged,finishKnob,armed:()=>armed,autoStart:()=>openConnection(true)}
 }
 async function initialize(){
  const seed=embedded?null:browserSettings();

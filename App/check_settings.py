@@ -38,7 +38,7 @@ def check(browser, path):
     page.goto(url)
     page.wait_for_selector("#star[aria-pressed]")
     page.wait_for_function("()=>!saving")
-    assert json.loads(path.read_text()) == dict(autoConnect=False, startupMode="default", startupPreset="",
+    assert json.loads(path.read_text()) == dict(autoConnect=False, startupAmpChannel=1, startupMode="default", startupPreset="",
         lastPreset="master-of-puppets", serverPort=8769, master=71, limitMaster=True, knobKeys=True,
         syncKnobs=False, liveQR=False, showTiming=True, favorites=[])
     assert page.input_value("#master") == "25"
@@ -125,14 +125,29 @@ def check_auto_connect(browser, path):
     assert not page.evaluate("attempts")
     page.click("#openSettings")
     assert not page.is_checked("#autoConnect")
+    assert page.input_value("#startupAmpChannel") == "1"
     page.check("#autoConnect")
     page.wait_for_function("()=>!saving")
     assert not page.evaluate("attempts")
     launch()
     assert page.evaluate("attempts.length===1 && attempts[0].includes('master=25')")
+    assert page.evaluate("attempts[0].includes('startupAmpChannel=1')")
     page.evaluate("reply({error:'Mighty Air not found.'})")
     assert page.evaluate("card.slug==='jk-crunchy-rock' && attempts.length===1")
     assert page.inner_text("#connect")=="Connect"
+    page.click("#connect")
+    assert page.evaluate("attempts.length===2 && !attempts[1].includes('startupAmpChannel')")
+    page.evaluate("reply({error:'Mighty Air not found.'})")
+    for channel in ("7", "0"):
+        page.click("#openSettings")
+        page.select_option("#startupAmpChannel", channel)
+        page.wait_for_function("()=>!saving")
+        page.click("#settings .close")
+        launch()
+        assert page.input_value("#startupAmpChannel") == channel
+        assert page.evaluate("new URL(attempts[0]).searchParams.get('startupAmpChannel')") == (
+            channel if channel != "0" else None)
+        page.evaluate("reply({error:'Mighty Air not found.'})")
     launch("/?ref=master-of-puppets")
     assert page.evaluate("card.slug==='master-of-puppets' && !attempts.length")
     launch("/chat?ref=master-of-puppets")

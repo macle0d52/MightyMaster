@@ -258,7 +258,20 @@ async def live(ws: WebSocket):
                 cache[index] = (clock(), raw)
                 return card
 
+            async def recall(index, transfer):
+                entry = cache.get(index)
+                if entry is None or clock() - entry[0] >= 10:
+                    remember(index, await air.read_channel(index))
+                await transfer.guard()
+                await air.select_channel(index, playback=cache[index][1])
+                return air.snapshot
+
             initial = ws.query_params.get("master")
+            startup = ws.query_params.get("startupAmpChannel")
+            if startup is not None:
+                if initial is None or startup not in tuple("1234567"):
+                    raise ble_probe.AirError("Invalid startup amp channel.")
+                startup = channel_index(int(startup))
             if initial is not None:
                 if not initial.isascii() or not initial.isdecimal() or len(initial) > 3:
                     raise ble_probe.AirError("Invalid initial Master.")
@@ -277,6 +290,11 @@ async def live(ws: WebSocket):
                 if air.source_level is None and (initial is not None or requested_channel is not None):
                     await air.set_master(air.master)
                 requested_channel = None
+                # Resolve the automatic target once, before exposing the first snapshot.
+                if startup is not None:
+                    if startup != saved_channel["channel"] - 1:
+                        saved_channel = remember(*await recall(startup, Transfer(air, SLOTS)))
+                    startup = None
                 # An indexed read returns storage, not the temporary sound.
                 if saved_channel != snapshot:
                     current = saved_channel.copy()
@@ -374,12 +392,7 @@ async def live(ws: WebSocket):
                         if index == transfer.baseline[0]:
                             await ws.send_json({"unchangedChannel": index + 1})
                             continue
-                        entry = cache.get(index)
-                        if entry is None or clock() - entry[0] >= 10:
-                            remember(index, await air.read_channel(index))
-                        await transfer.guard()
-                        await air.select_channel(index, playback=cache[index][1])
-                        recalled = air.snapshot
+                        recalled = await recall(index, transfer)
                         break
                     if message == {"read": True}:
                         break
@@ -573,7 +586,7 @@ def conversion(qr, choices=None):
 
 SETTINGS = DATA / "settings.json"
 SETTINGS_LOCK = RLock()
-DEFAULTS = dict(autoConnect=False, startupMode="default", startupPreset="", lastPreset="",
+DEFAULTS = dict(autoConnect=False, startupAmpChannel=1, startupMode="default", startupPreset="", lastPreset="",
                 serverPort=ports.DEFAULT_PORT, liveQR=True, knobKeys=False, syncKnobs=True, showTiming=False,
                 master=25, limitMaster=True, favorites=[])
 
@@ -584,6 +597,8 @@ def validate_settings(values):
     for name, value in values.items():
         if type(value) is not type(DEFAULTS[name]):
             raise ValueError("Invalid setting type.")
+        if name == "startupAmpChannel" and not 0 <= value <= 7:
+            raise ValueError("Invalid startup amp channel.")
         if name == "startupMode" and value not in ("last", "specific", "default"):
             raise ValueError("Invalid startup mode.")
         if name in ("startupPreset", "lastPreset") and len(value) > 512:

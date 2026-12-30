@@ -14,7 +14,8 @@ See README.md for installation and rollback and CHANGELOG.md for release notes.
 - Keep settings and favorites in Data/settings.json. Store user presets
   and channel snapshots under Data/Presets. Channel 1 is the default.
 - Auto connect is off by default. When enabled, attempt once on standalone
-  startup. Skip direct preset links and embedded cards. Apply Master on
+  startup. Skip direct preset links and embedded cards. Recall channel 1
+  by default, a selected slot or keep the current channel. Apply Master on
   connection without sending the startup preset. Keep preset writes explicit.
 - Keep LocalAI optional. Guitar Tone can open presets and save dialogs
   using the active port. No automatic library mirroring.
