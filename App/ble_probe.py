@@ -90,6 +90,7 @@ def assemble(frames, channel):
 class Air:
     def __init__(self, client):
         self.client = client
+        self.firmware_version = None
         self.master = DEFAULT_MASTER
         self.source_level = None
         self.queue = asyncio.Queue(maxsize=64)
@@ -203,13 +204,16 @@ class Air:
             if len(f) == 12 and f[2:9] == bytes.fromhex("f0 00 11 22 30 00 10"):
                 return f[9]
 
-        if await self.request(bytes([0]), firmware) != 23:
+        self.firmware_version = None
+        version = await self.request(bytes([0]), firmware)
+        if version != 23:
             raise AirError("This preview supports Mighty Air firmware 2.3 only.")
         channel = await self.selected()
 
         a = await self.read_channel(channel)
         if await self.selected() != channel:
             raise AirError("Channel changed. Read again.")
+        self.firmware_version = f"{version // 10}.{version % 10}"
         self.snapshot = channel, a
         if previous != self.snapshot:
             self.source_level = None

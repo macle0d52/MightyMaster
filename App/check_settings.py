@@ -175,6 +175,12 @@ def check_auto_connect(browser, path):
                   cab="V412", master=25, sourceLevel=None, syncKnobs=True))
     page.wait_for_function("()=>card.liveCopy && card.snapshot.channel===5")
     assert page.evaluate("attempts.length===1")
+    assert page.inner_text("#connection") == "Connected"
+    page.evaluate("data=>reply(data)",dict(qr=NATIVE, channel=5, amp="Dual Rect", firmwareVersion="2.3",
+                  cab="V412", master=25, sourceLevel=None, syncKnobs=True))
+    assert page.inner_text("#connection") == "Connected · FW 2.3"
+    page.evaluate("reply({error:'Bluetooth disconnected.'})")
+    assert page.inner_text("#connection") == "Bluetooth disconnected."
     assert json.loads(path.read_text())["startupPreset"]=="jk-crunchy-rock"
     page.close()
 

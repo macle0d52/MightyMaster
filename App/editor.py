@@ -301,7 +301,8 @@ async def live(ws: WebSocket):
                 snapshot = saved_channel
                 transfer = Transfer(air, SLOTS)
                 air.knobs.clear()
-                await ws.send_json({**snapshot, "knobRevision": revision, "syncKnobs": air.sync_knobs,
+                await ws.send_json({**snapshot, "firmwareVersion": air.firmware_version,
+                                    "knobRevision": revision, "syncKnobs": air.sync_knobs,
                                     "master": air.master, "sourceLevel": air.source_level,
                                     "working": current["qr"], "supportsDrums": True, "drumEdits": True,
                                     "channelSelection": True, "channelPreview": True,

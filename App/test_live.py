@@ -16,6 +16,7 @@ class FakeMidi:
 
     def __init__(self):
         self.channel = 4
+        self.version = 23
         self.patch = unpack(NATIVE)[2:] + bytes(8)
         self.writes = []
         self.trace = []
@@ -32,7 +33,7 @@ class FakeMidi:
             if packet[3] == 49:
                 self.channel = packet[4]
         elif packet[8:-2] == bytes([0]):
-            reply(bytes.fromhex("00 11 22 30 00 10 17"))
+            reply(bytes.fromhex("00 11 22 30 00 10") + bytes([self.version]))
         elif packet[8:-2] == bytes([112, 22, 0]):
             reply(bytes([23, 0, 0, self.channel]) + bytes(10))
         elif packet[8:10] == bytes([112, 6]):
@@ -232,6 +233,18 @@ class LiveTest(unittest.TestCase):
                 self.assertEqual((reply["master"],reply["sourceLevel"]),(master,90))
                 self.assertEqual(self.device.writes,[bytes([128,128,176,81,code])])
 
+    def test_firmware_status(self):
+        with self.open() as ws:
+            self.assertEqual(ws.receive_json()["firmwareVersion"], "2.3")
+            ws.send_json({"recallChannel": 2})
+            self.assertEqual(ws.receive_json()["firmwareVersion"], "2.3")
+            self.device.version = 22
+            ws.send_json({"read": True})
+            result = ws.receive_json()
+            self.assertIn("firmware", result["error"])
+            self.assertNotIn("firmwareVersion", result)
+            self.assertIsNone(self.device.air.firmware_version)
+
     def test_startup_amp_channel(self):
         for target in range(8):
             device = FakeMidi()
@@ -240,6 +253,7 @@ class LiveTest(unittest.TestCase):
             with patch.object(ble_probe, "connect", device.connect), self.client.websocket_connect(
                     editor.ORIGIN.replace("http:", "ws:") + "/live" + query, headers={"origin": editor.ORIGIN}) as ws:
                 first = ws.receive_json()
+                self.assertEqual(first["firmwareVersion"], "2.3")
                 expected = target or 2
                 self.assertEqual((first["channel"], device.channel), (expected, expected-1))
                 self.assertEqual(first["master"], 25)

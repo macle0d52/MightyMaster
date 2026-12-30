@@ -1439,7 +1439,8 @@ function liveControl(settings){
      '. Playback Master '+msg.master+'%. Previous sound in My presets.');return
    }
    preset=msg;acknowledged=bytes(msg.working||preset.qr);disable();panel.classList.add('online');
-   state.textContent='Connected';connect.textContent='Disconnect';
+   state.textContent=msg.firmwareVersion?'Connected · FW '+msg.firmwareVersion:'Connected';
+   connect.textContent='Disconnect';
    showChannel();updateMaster();
    resetTiming();
    showDelivery('');
