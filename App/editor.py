@@ -564,6 +564,53 @@ def conversion(qr, choices=None):
     return {"conversion":plan}
 
 
+SETTINGS = DATA / "settings.json"
+SETTINGS_LOCK = RLock()
+DEFAULTS = dict(liveQR=True, knobKeys=False, syncKnobs=True, showTiming=False,
+                master=25, limitMaster=True, favorites=[])
+
+
+def validate_settings(values):
+    if not isinstance(values, dict) or values.keys() - DEFAULTS.keys():
+        raise ValueError("Unknown settings.")
+    for name, value in values.items():
+        if type(value) is not type(DEFAULTS[name]):
+            raise ValueError("Invalid setting type.")
+        if name == "master" and not 0 <= value <= 100:
+            raise ValueError("Invalid Master value.")
+        if name == "favorites":
+            if any(not isinstance(slug, str) or not 0 < len(slug) <= 512 for slug in value):
+                raise ValueError("Invalid favorite.")
+            values[name] = list(dict.fromkeys(value))
+    return values
+
+
+def settings(form):
+    # Only the first standalone startup may seed preferences from the browser.
+    with SETTINGS_LOCK:
+        try:
+            current = validate_settings(json.loads(SETTINGS.read_text("utf8")))
+        except FileNotFoundError:
+            current = None
+        if not isinstance(form, dict):
+            raise ValueError("Invalid settings request.")
+        if "init" in form:
+            if form["init"] is None:
+                return DEFAULTS | (current or {})
+            changes = form["init"] if current is None else {}
+        else:
+            changes = form["update"]
+        result = DEFAULTS | (current or {}) | validate_settings(changes)
+        if result != current:
+            tmp = SETTINGS.with_suffix(".json.tmp")
+            try:
+                tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", "utf8")
+                tmp.replace(SETTINGS)
+            finally:
+                tmp.unlink(missing_ok=True)
+        return result
+
+
 def process(action, raw):
     if action=="import":
         try:
@@ -575,6 +622,8 @@ def process(action, raw):
         validate(qr)
         return {"qr":qr}
     form = json.loads(raw)
+    if action == "settings":
+        return settings(form)
     if action=="convert":
         if not isinstance(form["choices"], dict):
             raise ValueError("Invalid replacement selection.")
@@ -597,15 +646,20 @@ def process(action, raw):
 
 @app.post("/api/{action}")
 async def handle(request: Request, action: str):
-    limit = 8*1024*1024 if action=="import" else 4096
+    limit = {"import": 8*1024*1024, "settings": 1024*1024}.get(action, 4096)
     raw = bytearray()
     async for chunk in request.stream():
         if len(raw)+len(chunk)>limit:
-            return JSONResponse({"error":"File is too large. Use a QR image under 8 MB."},413)
+            return JSONResponse({"error":"Settings too large." if action=="settings" else "File is too large. Use a QR image under 8 MB."},413)
         raw.extend(chunk)
+    if action == "settings" and request.headers.get("origin") == "null":
+        if bytes(raw) != b'{"init":null}':
+            return JSONResponse({"error":"Use the standalone editor for settings."},403)
     try:
         return await run_in_threadpool(process,action,bytes(raw))
     except (ValueError,KeyError,TypeError,AttributeError) as exc:
+        if action == "settings":
+            return JSONResponse({"error":"Check Data/settings.json."},400)
         reason=str(exc) if isinstance(exc,ValueError) else "Invalid preset request."
         return JSONResponse({"error":reason},400)
     except OSError:

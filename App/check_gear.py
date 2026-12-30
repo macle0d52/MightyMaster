@@ -1,4 +1,5 @@
 """Gear guide, status stability and MIDI isolation checks in a browser."""
+from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 from test_native_qr import NATIVE
 from pathlib import Path
@@ -7,7 +8,7 @@ import sys
 
 
 def check(browser, width):
-    p=browser.new_page(viewport={"width":width,"height":830})
+    p=isolated_page(browser, viewport={"width":width,"height":830})
     p.set_default_timeout(4500)
     errors=[]
     p.on("pageerror",lambda e:errors.append(str(e)))

@@ -1,4 +1,5 @@
 """Browser checks for the local library, change labels and manual QR mode."""
+from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 
 
@@ -120,6 +121,6 @@ def check(page):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True)
-        check(browser.new_page())
+        check(isolated_page(browser))
         browser.close()
         print("Preset UI OK")

@@ -31,7 +31,35 @@ const encode=d=>prefix+btoa(String.fromCharCode(...d));
 const make=(tag,cls,text)=>{let n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const pressed=(el,v)=>el.setAttribute('aria-pressed',String(v));
 let slots,cards,card,base,draft,block=2,viewA=false,undo=[],redo=[],tab='all',stars=new Set(),seq=0,timeout,notifyTimer,busy=false;
-try{stars=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+const embedded=!!document.querySelector('meta[name="tone-session"]');
+function browserSettings(){
+ const seed={};
+ try{
+  for(const [field,id] of Object.entries({liveQR:'guitarTone.liveQR',knobKeys:'guitarTone.knobKeys',
+   syncKnobs:'mightyMaster.syncKnobs',showTiming:'guitarTone.showTiming'})){
+   const value=localStorage.getItem(id);
+   if(value==='on'||value==='off')seed[field]=value==='on'
+  }
+  const master=localStorage.getItem('guitarTone.master.v1');
+  if(/^\d{1,3}$/.test(master)&&Number(master)<=100)seed.master=Number(master);
+  const saved=JSON.parse(localStorage.getItem(key)||'[]');
+  if(Array.isArray(saved))seed.favorites=saved.filter(x=>typeof x==='string'&&x.length&&x.length<=512)
+ }catch{notify('Some browser preferences could not be read.')}
+ return seed
+}
+let pendingSettings={},saving=false;
+async function persist(changes){
+ if(embedded){notify('Changes apply to this tab only.');return}
+ Object.assign(pendingSettings,changes);
+ if(saving)return;
+ saving=true;
+ while(Object.keys(pendingSettings).length){
+  const update=pendingSettings;pendingSettings={};
+  try{await api('settings',{update})}
+  catch{pendingSettings={...update,...pendingSettings};notify('Could not save Data/settings.json.');break}
+ }
+ saving=false
+}
 const same=(a,b)=>a.every((x,i)=>x===b[i]);
 const dirty=()=>!!base&&!same(base,draft);
 const unsaved=()=>!!card&&encode(draft)!==card.qr;
@@ -45,7 +73,7 @@ function notify(msg){
  notifyTimer=setTimeout(()=>$('toast').hidden=true,4500);
 }
 async function api(path,body){
- const options=body===undefined?{}:{method:'POST',headers:{'X-Tone-Editor':'1'},body:body instanceof Blob?body:JSON.stringify(body)};
+ const options=body===undefined?{}:{keepalive:path==='settings'&&!!body.update,method:'POST',headers:{'X-Tone-Editor':'1'},body:body instanceof Blob?body:JSON.stringify(body)};
  if(window.origin==='null'){
   options.headers={'X-Tone-Session':document.querySelector('meta[name="tone-session"]').content};
   options.credentials='omit';options.redirect='error'
@@ -54,12 +82,10 @@ async function api(path,body){
  const value=await r.json();if(!r.ok)throw Error(value.error||'Editor unavailable');return value
 }
 let liveQR=true;
-try{liveQR=localStorage.getItem('guitarTone.liveQR')!=='off'}catch{}
-$('qrLive').setAttribute('aria-checked',String(liveQR));
 $('qrLive').onclick=()=>{
  liveQR=!liveQR;
  $('qrLive').setAttribute('aria-checked',String(liveQR));
- try{localStorage.setItem('guitarTone.liveQR',liveQR?'on':'off')}catch{}
+ persist({liveQR})
  if(liveQR||$('qr').hidden)QR()
 };
 $('generate').onclick=()=>QR(true);
@@ -297,16 +323,14 @@ function modeControl(p){
  host.append(label,group,note);$('knobs').append(host)
 }
 const knobHint='Drag up or down, or scroll. Hold Shift for fine control.';
-const knobKeys=$('knobKeys'), knobKeysKey='guitarTone.knobKeys';
-try{knobKeys.checked=localStorage.getItem(knobKeysKey)==='on'}catch{}
+const knobKeys=$('knobKeys');
 function configureKnob(el){
  el.tabIndex=knobKeys.checked&&el.getAttribute('aria-disabled')!=='true'?0:-1;
  if(el.tabIndex<0&&el===document.activeElement)el.blur()
 }
 knobKeys.onchange=()=>{
  document.querySelectorAll('#master,#knobs .dial').forEach(configureKnob);
- try{localStorage.setItem(knobKeysKey,knobKeys.checked?'on':'off')}
- catch{notify('This setting applies to this tab only.')}
+ persist({knobKeys:knobKeys.checked})
 };
 function dragValue(drag,e,pixelsPerStep){
  // Apply Shift only to new movement and keep fractional steps between events.
@@ -423,7 +447,7 @@ function knob(p){
 }
 function favorite(c){
  if(stars.has(c.slug))stars.delete(c.slug);else stars.add(c.slug);
- try{localStorage.setItem(key,JSON.stringify([...stars]))}catch{notify('Favorites are available in this tab only.')}
+ persist({favorites:[...stars]})
  pressed($('star'),stars.has(displayed().slug));if($('drawer').open)list()
 }
 $('star').onclick=()=>favorite(displayed());
@@ -470,7 +494,7 @@ async function changeLibrary(action,c){
   const lib=await api(action,action==='clean'?{trashRevision,confirm:true}:{slug:c.slug,qr:c.qr});
   if(action==='clean'){
    for(const item of trash)stars.delete(item.slug);
-   try{localStorage.setItem(key,JSON.stringify([...stars]))}catch{}
+   persist({favorites:[...stars]})
    $('query').value=''
   }
   updateLibrary(lib);
@@ -695,19 +719,19 @@ async function start(){
   $('save').click()
  }
 }
-start().catch(e=>{$('title').textContent='Could not load the library';notify(e.message)});
+let live;
 
 // Session master scales outgoing AMP Level independently of the QR draft.
-function liveControl(){
+function liveControl(settings){
  const panel=$('live'), connect=$('connect'), state=$('connection');
  const arm=$('arm'), enableHint=arm.title, delivery=$('delivery'), read=$('readAmp');
  if(location.origin!=='http://127.0.0.1:8769'||document.querySelector('meta[name="tone-session"]')){
   panel.hidden=true;return
  }
  let socket=null, preset=null, armed=false, flight=null, samples=[], timer=null;
- const syncKnobs=$('syncKnobs'), syncKey='mightyMaster.syncKnobs';
+ const syncKnobs=$('syncKnobs');
+ syncKnobs.checked=settings.syncKnobs;
  let knobRevision, lastTurn=null;
- try{syncKnobs.checked=localStorage.getItem(syncKey)!=='off'}catch{}
  function setKnobSync(){
   if(knobRevision!==undefined&&socket?.readyState===WebSocket.OPEN)
    socket.send(JSON.stringify({syncKnobs:syncKnobs.checked}))
@@ -715,13 +739,12 @@ function liveControl(){
  syncKnobs.onchange=()=>{
   lastTurn=null;
   setKnobSync();
-  try{localStorage.setItem(syncKey,syncKnobs.checked?'on':'off')}
-  catch{notify('This setting applies to this tab only.')}
+  persist({syncKnobs:syncKnobs.checked})
  };
- const timingKey='guitarTone.showTiming', showTiming=$('showTiming');
+ const showTiming=$('showTiming');
  $('openSettings').hidden=false;
  $('openSettings').onclick=()=>$('settings').showModal();
- try{showTiming.checked=localStorage.getItem(timingKey)==='on'}catch{}
+ showTiming.checked=settings.showTiming;
  function resetTiming(){
   samples=[];
   $('timing').hidden=true;
@@ -730,21 +753,19 @@ function liveControl(){
  resetTiming();
  showTiming.onchange=()=>{
   resetTiming();
-  try{localStorage.setItem(timingKey,showTiming.checked?'on':'off')}
-  catch{notify('This setting applies to this tab only.')}
+  persist({showTiming:showTiming.checked})
  };
  let pending=null, acknowledged=null;
  let audition=null, linked=null, ticket=null, operation='';
- const master=$('master'), masterKey='guitarTone.master.v1';
+ const master=$('master');
  const masterDial=$('masterDial');
  masterDial.insertAdjacentHTML('afterbegin',dialFace());
  const masterArc=masterDial.querySelector('.arc');
  let confirmed=null, masterFlight=null;
- master.value='25';
- try{
-  const stored=localStorage.getItem(masterKey);
-  if(stored!==null&&/^\d{1,3}$/.test(stored))master.value=Math.min(25,Number(stored))
- }catch{}
+ const limit=$('limitMaster');
+ limit.checked=settings.limitMaster??true;
+ limit.onchange=()=>persist({limitMaster:limit.checked});
+ master.value=Math.min(limit.checked?25:100,settings.master??25);
  function paintMaster(){
   const percent=master.valueAsNumber;
   $('masterValue').value=percent+'%';
@@ -762,7 +783,7 @@ function liveControl(){
   progress()
  }
  master.oninput=()=>{
-  try{localStorage.setItem(masterKey,master.value)}catch{}
+  persist({master:master.valueAsNumber})
   updateMaster()
  };
  configureKnob(master);
@@ -1335,4 +1356,16 @@ function liveControl(){
  window.addEventListener('pagehide',()=>stop('Disconnected'));
  return {sync,disable,send,progress,knobChanged,finishKnob,armed:()=>armed}
 }
-const live=liveControl();
+async function initialize(){
+ const seed=embedded?null:browserSettings();
+ let settings;
+ try{settings=await api('settings',{init:seed})}
+ catch{settings=seed||{};notify('Could not load Data/settings.json. Check the file.')}
+ stars=new Set(settings.favorites||[]);
+ liveQR=settings.liveQR??true;
+ $('qrLive').setAttribute('aria-checked',String(liveQR));
+ knobKeys.checked=settings.knobKeys??false;
+ live=liveControl({syncKnobs:true,showTiming:false,...settings});
+ await start()
+}
+initialize().catch(e=>{$('title').textContent='Could not load the library';notify(e.message)});

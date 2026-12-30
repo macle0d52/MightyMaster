@@ -1,11 +1,12 @@
 """Browser regression against the running editor. Replace WebSocket before scripts run."""
 import json
+from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 from test_native_qr import NATIVE
 
 
 def check(browser):
-    page = browser.new_page()
+    page = isolated_page(browser)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(5000)

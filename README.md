@@ -11,9 +11,12 @@ Use Start-MightyMaster.bat --no-browser for manual browser startup.
 Copy the entire folder while stopped to move this installation. Keep Data
 backed up separately. Data/Presets includes personal files, channel snapshots,
 Converted, Adapted and Trash. Data/Sources contains historical provenance.
-The original source image caches are not required. Browser favorites, Live QR, Master volume, Live Control timing and knob
-keyboard preferences stay in the browser profile for this origin. They are
-not part of the folder. Bluetooth requires a compatible Windows adapter.
+The original source image caches are not required. Data/settings.json stores
+favorite slugs, Live QR, Master volume, its startup limit and the three
+other Settings switches. On first launch without this file the standalone
+editor copies existing preferences from the current browser at port 8769.
+The file takes precedence on later launches, including in other profiles.
+Keep it with Data when moving the app. Bluetooth requires a compatible Windows adapter.
 
 App contains the editor, static files, device code and tests. Runtime includes
 CPython 3.12.16 and local dependencies. No system Python or AI server is needed.
@@ -27,12 +30,16 @@ adjustments. Preset controls also accept numeric input. Double-click a preset
 knob to restore its loaded value. Undo reverses the reset. Double-clicking
 Master leaves the volume unchanged.
 
+Settings > Limit Master to 25% on startup is on by default. It caps the
+initial value without changing the saved volume. Turn it off to restore the
+last saved value on the next launch. Switching this option sends no MIDI.
+
 Click or Tab selection and arrow keys are off by default. Enable them under
 Settings > Click knobs to use arrow keys. This setting does not affect reset.
 
 ### Sync amp knobs
 
-Settings > Sync amp knobs is on by default and saved in the browser. When
+Settings > Sync amp knobs is on by default and saved in Data/settings.json. When
 connected, moving a physical knob updates the linked B draft and its QR,
 even with Live Control off. Live Control governs edits sent from the PC.
 The app follows movement events and cannot read the starting knob positions.
@@ -50,7 +57,7 @@ DLY/RVB follows the Mix control identified by the incoming message without
 changing bypass. Volume updates AMP Level directly. It can change playback
 independently of the PC Master. A later Master adjustment scales the new Level.
 
-Channel buttons recall physical amp slots. The editor applies the browser
+Channel buttons recall physical amp slots. The editor applies the current
 Master setting when connecting and switching channels. Physical recall or
 saving may briefly expose the stored Level even with Master at zero.
 Disconnect requests a drum stop and waits for confirmation when supported.

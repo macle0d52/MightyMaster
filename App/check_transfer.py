@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 
 import editor
@@ -624,18 +625,18 @@ if __name__ == "__main__":
         browser=pw.chromium.launch(channel="chrome",headless=True)
         with client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=5&knobs=1",
                                       headers={"origin":editor.ORIGIN}) as ws:
-            check_physical(browser.new_page(),ws,device)
+            check_physical(isolated_page(browser),ws,device)
         device.writes.clear()
         device.air = editor.ble_probe.Air(device)
         with client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=10&knobs=1",
                                       headers={"origin":editor.ORIGIN}) as ws:
-            check(browser.new_page(),ws,device)
+            check(isolated_page(browser),ws,device)
         # The transfer scenario overwrites its amp model. Start on Dual Rect here.
         panel = FakeMidi()
         with (patch.object(editor.ble_probe, "connect", panel.connect),
               client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=25&knobs=1",
                                        headers={"origin":editor.ORIGIN}) as ws):
-            check_knob_sync(browser.new_page(), ws, panel)
+            check_knob_sync(isolated_page(browser), ws, panel)
         for model, cc, offset in [("Class A30", 15, 16), ("Starlift", 14, 15),
                                   ("Jazz Clean", 80, 17), ("Twin Rvb", 80, 17)]:
             panel = FakeMidi()
@@ -647,6 +648,6 @@ if __name__ == "__main__":
             with (patch.object(editor.ble_probe, "connect", panel.connect),
                   client.websocket_connect(editor.ORIGIN.replace("http:", "ws:")+"/live?master=25&knobs=1",
                                            headers={"origin":editor.ORIGIN}) as ws):
-                check_knob_sync(browser.new_page(), ws, panel, (cc, offset))
+                check_knob_sync(isolated_page(browser), ws, panel, (cc, offset))
         browser.close()
         print("Simulated channel transfer and knob sync OK")

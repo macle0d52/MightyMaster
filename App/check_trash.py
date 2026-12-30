@@ -72,6 +72,7 @@ def check(page, client):
 
 if __name__=="__main__":
     with (TemporaryDirectory() as tmp, patch.object(editor,"SAVED",Path(tmp)),
+          patch.object(editor,"SETTINGS",Path(tmp)/"settings.json"),
           TestClient(editor.app,base_url=editor.ORIGIN,headers={"origin":editor.ORIGIN,"X-Tone-Editor":"1"}) as client,
           sync_playwright() as pw):
         browser=pw.chromium.launch(channel="chrome",headless=True)

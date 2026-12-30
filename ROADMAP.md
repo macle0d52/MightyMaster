@@ -30,14 +30,11 @@ The measured MIDI values do not establish the audible response.
 
 Keep hardware writes opt-in.
 
-## 2. Make preferences portable
+## 2. Portable preferences
 
-- Inventory browser-only favorites, Live QR, timing, keyboard settings and
-  Master. Propose versioned export and import with a preview and rollback.
-- Test a clean browser profile, malformed input and stale preset references.
-  Never arm Live Control, connect or send a level change on import.
-
-Exit when a round trip preserves supported settings and leaves presets intact.
+Keep favorite slugs and editor preferences in Data/settings.json. Migrate
+from the standalone browser on first use. Copy Data with the application.
+No separate import or export UI. Never connect or send MIDI on startup.
 
 ## 3. Keep the optional LocalAI integration working
 
@@ -55,11 +52,6 @@ Verify a clean Windows x64 installation with a writable folder, bundled
 Runtime and sample data. Run dependency checks, unit tests and desktop Chrome
 checks with mock MIDI. Test backup and restore separately. Exclude personal
 presets, logs and device identifiers from any distributable package.
-
-## Editor backlog
-
-- **Tap tempo for all four DLY models.** Tap and the estimated BPM display are implemented.
-  Verify the mapping and supported range on Mighty Air.
 
 ## Later, subject to demand
 

@@ -1,6 +1,7 @@
 """Desktop smoke test using local QR fixtures and a simulated MIDI connection."""
 from pathlib import Path
 
+from check_settings import isolated_page
 from playwright.sync_api import sync_playwright, expect
 
 import editor
@@ -95,13 +96,13 @@ def check(page):
     native = load("1-my-clean-clapton")
     page.wait_for_function("qr=>encode(draft)===qr",arg=native)
     assert not page.is_visible("#conversion")
-    assert set(posts) <= {"preview","import","convert"}, posts
+    assert posts[0] == "settings" and set(posts[1:]) <= {"preview","import","convert"}, posts
     assert not errors and not connections and not device.writes, (errors,connections)
 
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome",headless=True)
-        check(browser.new_page())
+        check(isolated_page(browser))
         browser.close()
         print("QR conversion checks passed")
