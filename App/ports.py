@@ -1,6 +1,7 @@
 """Loopback configuration shared by the launcher and editor."""
 import json
 import socket
+import logging
 from air import DATA
 
 DEFAULT_PORT = 8769
@@ -33,7 +34,7 @@ def publish(port, instance, path=DATA / "runtime.json"):
         tmp.write_text(json.dumps(dict(port=port, instance=instance)), "utf8")
         tmp.replace(path)
     except OSError as exc:
-        print(f"Could not publish the active port: {exc}")
+        logging.warning("Could not publish the active port: %s", exc)
     finally:
         try:
             tmp.unlink(missing_ok=True)
@@ -65,7 +66,7 @@ def choose(port):
         try:
             return reserve(port)
         except OSError as exc:
-            print(f"Port {port} unavailable ({exc}). Check for another running copy.")
+            logging.warning("Port %s unavailable (%s). Check for another running copy.", port, exc)
         # Keep the suggested socket reserved while the user decides.
         for offset in range(1, 101):
             candidate = 1024 + (port - 1024 + offset) % 64512
@@ -89,7 +90,7 @@ def choose(port):
                 if reply.isdecimal() and len(reply) <= 5 and valid(int(reply)):
                     port = int(reply)
                     break
-                print("Invalid or browser-restricted port.")
+                logging.warning("Invalid or browser-restricted port.")
         except BaseException:
             suggested.close()
             raise

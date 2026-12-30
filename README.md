@@ -2,11 +2,52 @@
 
 Personal browser edition for NUX Mighty Air V2 on Windows x64.
 
+## Update a portable installation without losing presets
+
+Use a new folder for each update. Keep the old folder intact for rollback.
+
+1. In the old editor, use Save as... for any draft you want to keep.
+   Disconnect the amp, close the editor tabs and press Ctrl+C in the
+   server console. Closing the browser alone leaves the server running.
+2. Copy the entire old Data folder to a separate dated backup outside
+   both installations. Check that the backup opens and contains your
+   presets and settings. Keep this backup even after the update.
+3. Extract the new ZIP into an empty, writable folder. Find the new
+   Start-MightyMaster.bat. Do not run it yet.
+4. Copy the following items from the backup into the new Data folder
+   beside that BAT. Skip any items that do not exist in your backup.
+
+   - Presets/ (entire folder, including MightyAir channel snapshots,
+     Converted, Adapted, Trash and all nested files)
+   - settings.json (favorites, Master, startup limit, server port,
+     Live QR and other preferences)
+
+   The result should be Data/Presets and Data/settings.json, never
+   Data/Data/Presets. Keep the new catalog, images, App and Runtime.
+   Do not transfer runtime.json or temporary files. If Windows reports
+   a conflict, stop and check that the destination is a fresh extraction.
+5. Run the new BAT. Before connecting the amp, open Library and check
+   a familiar preset, favorites, Settings, the port and Master volume.
+   A startup limit may cap Master at 25% without changing its saved value.
+   Update shortcuts to point to the new BAT only after verification.
+
+If something is missing, disconnect and stop the new server, then run the
+old BAT. To restore from backup, repeat steps 3-5 in another empty folder
+using the matching ZIP and the dated backup. Back up any new work first.
+A full move of the same version can use a copy of the stopped installation.
+
+## Start Mighty Master
+
 Double-click Start-MightyMaster.bat in a writable folder. The default browser
-opens http://127.0.0.1:8769/ once the server starts. Keep the console open.
+opens http://127.0.0.1:8769/ once the server starts. Keep the server console open.
+The default BAT starts Python in its own window so Ctrl+C stops just the
+server. Console logs use local time to the millisecond.
 Disconnect the amp and press Ctrl+C in the console to stop. Closing a tab
 alone does not stop the server. Use one instance and one editor per amp.
-Use Start-MightyMaster.bat --no-browser for manual browser startup.
+For foreground use without opening a browser, run
+`Runtime\python.exe -I -B App\launch.py --no-browser` in the installation
+folder. The BAT also accepts --no-browser in the current console, where
+cmd.exe may ask to terminate the batch job when you press Ctrl+C.
 
 In Settings, enter a Server port (1024–65535, excluding restricted ports)
 and select Save port. Restart the BAT to apply it. Updated LocalAI cards read the active port from Data/runtime.json
@@ -16,20 +57,36 @@ If the port is busy, first check for an existing editor. Press Enter for a
 suggested port, type a different port or press Q to quit. This choice lasts
 one launch. Avoid running two instances against the same Data folder.
 
-Copy the entire folder while stopped to move this installation. Keep Data
-backed up separately. Data/Presets includes personal files, channel snapshots,
-Converted, Adapted and Trash. Data/Sources contains historical provenance.
-The original source image caches are not required. Data/settings.json stores
-favorite slugs, Live QR, Master volume, its startup limit and the three
-other Settings switches. On first launch without this file the standalone
-editor copies existing preferences from the current browser at the active port.
-The file takes precedence on later launches, including in other profiles.
-Keep it with Data when moving the app. Bluetooth requires a compatible Windows adapter.
+On first launch without settings.json, the editor can import preferences
+from the current browser at the active port. A saved settings file takes
+precedence. Bluetooth requires a compatible Windows adapter.
 
 App contains the editor, static files, device code and tests. Runtime includes
 CPython 3.12.16 and local dependencies. No system Python or AI server is needed.
 Git excludes Runtime and Data. A source checkout alone lacks the personal
 catalog and runtime. Review third-party content before redistribution.
+
+## Auto connect
+
+Settings > Auto connect is off by default. Enable it for one connection
+attempt on the next standalone launch. The startup preset stays available
+during Bluetooth discovery and if the amp is unavailable. Use Connect to
+retry. A successful connection loads the saved settings of the active amp
+channel and applies Master just like manual Connect. It does not send the
+startup preset or enable Live Control. Direct preset links and LocalAI
+cards skip automatic connection.
+
+## Startup preset
+
+Settings > Startup preset applies when opening the editor without a ref.
+Channel 1 (default) opens the local snapshot of channel 1 or the factory
+Default preset 1 when no snapshot exists. Last used remembers the last library preset opened in the
+standalone editor. Save as... keeps edits. Unsaved drafts, temporary QR
+imports and live amp reads do not replace the remembered library preset.
+Specific preset pins a library entry. Missing entries fall back
+to Channel 1, then the first available preset.
+Direct links take priority. Embedded LocalAI cards do not change the choice.
+Opening a preset does not connect to or write to the amp.
 
 ## Desktop controls
 

@@ -37,11 +37,14 @@ def check(browser, path):
     page.on("websocket", sockets.append)
     page.goto(url)
     page.wait_for_selector("#star[aria-pressed]")
-    assert json.loads(path.read_text()) == dict(serverPort=8769, master=71, limitMaster=True, knobKeys=True,
+    page.wait_for_function("()=>!saving")
+    assert json.loads(path.read_text()) == dict(autoConnect=False, startupMode="default", startupPreset="",
+        lastPreset="master-of-puppets", serverPort=8769, master=71, limitMaster=True, knobKeys=True,
         syncKnobs=False, liveQR=False, showTiming=True, favorites=["master-of-puppets", "missing"])
     assert page.input_value("#master") == "25"
     assert page.get_attribute("#star", "aria-pressed") == "true"
     page.click("#openSettings")
+    assert page.input_value("#startupMode")=="default"
     assert page.input_value("#serverPort") == "8769"
     page.fill("#serverPort", "18771")
     page.click("#savePort")
@@ -67,9 +70,87 @@ def check(browser, path):
     page.close()
 
 
+def check_startup(browser, path):
+    page = isolated_page(browser, path)
+    def launch(expected, query=""):
+        page.goto(editor.ORIGIN + "/" + query)
+        page.wait_for_function("slug=>card?.slug===slug&&!saving", arg=expected, timeout=5000)
+    def select(mode, slug=None):
+        page.click("#openSettings")
+        page.select_option("#startupMode", mode)
+        if slug:
+            page.select_option("#startupPreset", slug)
+        page.wait_for_function("()=>!saving")
+        page.click("#settings .close")
+    channel = next((c["slug"] for c in editor.library_state()["cards"] if c.get("channel")==1),
+                   "default-preset-1")
+    launch(channel)
+    select("specific", "american-idiot")
+    launch("american-idiot")
+    launch("master-of-puppets", "?ref=master-of-puppets")
+    launch("american-idiot")
+    select("default")
+    launch(channel)
+    select("last")
+    launch("american-idiot", "?ref=american-idiot")
+    launch("american-idiot")
+    path.write_text(json.dumps(dict(startupMode="specific", startupPreset="gone")))
+    launch(channel)
+    page.close()
+
+
+def check_auto_connect(browser, path):
+    from test_native_qr import NATIVE
+    path.write_text(json.dumps(dict(startupMode="specific", startupPreset="american-idiot",
+                                    master=71, limitMaster=True)))
+    page = isolated_page(browser, path)
+    page.set_default_timeout(5000)
+    page.add_init_script("""
+      window.attempts=[];
+      window.WebSocket=class{
+        static OPEN=1;
+        readyState=1;
+        constructor(url){
+          attempts.push(url);
+          window.reply=msg=>this.onmessage({data:JSON.stringify(msg)})
+        }
+        close(){}
+        send(){throw Error('Unexpected write')}
+      }
+    """)
+    def launch(route="/"):
+        page.goto(editor.ORIGIN+route)
+        page.wait_for_function("()=>card && !saving")
+    launch()
+    assert not page.evaluate("attempts")
+    page.click("#openSettings")
+    assert not page.is_checked("#autoConnect")
+    page.check("#autoConnect")
+    page.wait_for_function("()=>!saving")
+    assert not page.evaluate("attempts")
+    launch()
+    assert page.evaluate("attempts.length===1 && attempts[0].includes('master=25')")
+    page.evaluate("reply({error:'Mighty Air not found.'})")
+    assert page.evaluate("card.slug==='american-idiot' && attempts.length===1")
+    assert page.inner_text("#connect")=="Connect"
+    launch("/?ref=master-of-puppets")
+    assert page.evaluate("card.slug==='master-of-puppets' && !attempts.length")
+    launch("/chat?ref=master-of-puppets")
+    assert not page.evaluate("attempts")
+    launch()
+    page.evaluate("data=>reply(data)",dict(qr=NATIVE, channel=5, amp="Dual Rect",
+                  cab="V412", master=25, sourceLevel=None, syncKnobs=True))
+    page.wait_for_function("()=>card.liveCopy && card.snapshot.channel===5")
+    assert page.evaluate("attempts.length===1")
+    assert json.loads(path.read_text())["startupPreset"]=="american-idiot"
+    page.close()
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         check(browser, Path(tmp) / "settings.json")
+        check_startup(browser, Path(tmp) / "settings.json")
+        check_auto_connect(browser, Path(tmp) / "auto.json")
         browser.close()
         print("Portable preferences OK")

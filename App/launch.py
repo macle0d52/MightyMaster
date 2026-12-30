@@ -1,5 +1,6 @@
 """Run the standalone editor on its own loopback origin."""
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
@@ -11,31 +12,49 @@ import editor
 import ports
 
 
+log = logging.getLogger("mighty_master")
+
+
 class EditorServer(uvicorn.Server):
+    open_browser = False
+
     async def startup(self, sockets=None):
         await super().startup(sockets=sockets)
         if self.started:
             ports.publish(sockets[0].getsockname()[1], editor.INSTANCE)
-            if args.no_browser:
+            log.info("Mighty Master is ready at %s/. Press Ctrl+C to stop.", editor.ORIGIN)
+            if not self.open_browser:
                 return
-            print(f"Mighty Master is ready at {editor.ORIGIN}/. Press Ctrl+C to stop.")
             try:
                 os.startfile(editor.ORIGIN + "/")
             except OSError:
-                print("Open the address above in your browser.")
+                log.warning("Open the address above in your browser.")
 
 
-if __name__ == "__main__":
+def main():
+    logging.basicConfig(level=logging.INFO,
+                        format="%(asctime)s.%(msecs)03d %(levelname)s: %(message)s",
+                        datefmt="%Y-%m-%d %H:%M:%S")
+    logging.getLogger("bleak").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
     with ports.choose(ports.configured()) as sock:
         host, port = sock.getsockname()
         editor.ORIGIN = ports.origin(port)
-        print(f"Editor: {editor.ORIGIN}/", flush=True)
         config = uvicorn.Config(editor.app, host=host, port=port,
-                                access_log=False, proxy_headers=False)
+                                access_log=False, proxy_headers=False, log_config=None)
         try:
-            EditorServer(config).run(sockets=[sock])
+            server = EditorServer(config)
+            server.open_browser = not args.no_browser
+            server.run(sockets=[sock])
         finally:
             ports.unpublish(editor.INSTANCE)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        # Uvicorn replays SIGINT after completing graceful shutdown.
+        pass

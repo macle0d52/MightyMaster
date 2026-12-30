@@ -573,7 +573,8 @@ def conversion(qr, choices=None):
 
 SETTINGS = DATA / "settings.json"
 SETTINGS_LOCK = RLock()
-DEFAULTS = dict(serverPort=ports.DEFAULT_PORT, liveQR=True, knobKeys=False, syncKnobs=True, showTiming=False,
+DEFAULTS = dict(autoConnect=False, startupMode="default", startupPreset="", lastPreset="",
+                serverPort=ports.DEFAULT_PORT, liveQR=True, knobKeys=False, syncKnobs=True, showTiming=False,
                 master=25, limitMaster=True, favorites=[])
 
 
@@ -583,6 +584,10 @@ def validate_settings(values):
     for name, value in values.items():
         if type(value) is not type(DEFAULTS[name]):
             raise ValueError("Invalid setting type.")
+        if name == "startupMode" and value not in ("last", "specific", "default"):
+            raise ValueError("Invalid startup mode.")
+        if name in ("startupPreset", "lastPreset") and len(value) > 512:
+            raise ValueError("Invalid preset reference.")
         if name == "serverPort" and not ports.valid(value):
             raise ValueError("Invalid or browser-restricted port.")
         if name == "master" and not 0 <= value <= 100:

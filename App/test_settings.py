@@ -32,6 +32,20 @@ class SettingsTests(TestCase):
         self.assertEqual(settings["favorites"], ["one", "unknown"])
         self.assertEqual(settings, json.loads(self.path.read_text()))
 
+    def test_startup_preferences(self):
+        self.path.write_text('{"master": 12}')
+        self.assertFalse(self.post(init={}).json()["autoConnect"])
+        self.assertEqual(self.post(update={"autoConnect": 1}).status_code, 400)
+        self.assertTrue(self.post(update={"autoConnect": True}).json()["autoConnect"])
+        self.assertEqual(self.post(init={}).json()["startupMode"], "default")
+        self.post(update=dict(startupMode="specific", startupPreset="example"))
+        self.post(update=dict(lastPreset="another"))
+        saved = self.post(init=None).json()
+        self.assertEqual((saved["startupPreset"], saved["lastPreset"], saved["master"]),
+                         ("example", "another", 12))
+        for invalid in [dict(startupMode="invalid"), dict(lastPreset=True), dict(startupPreset="x"*513)]:
+            self.assertEqual(self.post(update=invalid).status_code, 400)
+
     def test_server_port(self):
         self.path.write_text('{"master": 42}')
         self.assertEqual(self.post(init=None).json()["serverPort"], 8769)

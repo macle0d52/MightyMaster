@@ -28,6 +28,14 @@
 <p id="knobKeysHelp">Click or Tab to select a knob, then adjust it with the arrow keys. Double-click reset works with this setting on or off.</p>
 <label class="line"><input type="checkbox" id="limitMaster" checked autocomplete="off" aria-describedby="limitMasterHelp">Limit Master to 25% on startup</label>
 <p id="limitMasterHelp">When off, the next launch restores the last saved volume, even above 25%. This does not change the current volume.</p>
+<label class="line"><input type="checkbox" id="autoConnect" autocomplete="off" aria-describedby="autoConnectHelp">Auto connect</label>
+<p id="autoConnectHelp">On launch, try to connect once and load the current amp channel. Master applies on connection. If unavailable, keep the startup preset.</p>
+<div class="line startupRow"><label for="startupMode">Startup preset</label>
+<select id="startupMode" autocomplete="off" aria-describedby="startupHelp">
+<option value="last">Last used</option><option value="specific">Specific preset</option>
+<option value="default">Channel 1 (default)</option></select></div>
+<select id="startupPreset" aria-label="Specific preset" autocomplete="off" hidden></select>
+<p id="startupHelp"></p>
 <div class="line portRow"><label for="serverPort">Server port</label>
 <input id="serverPort" type="number" min="1024" max="65535" required autocomplete="off" aria-describedby="portHelp">
 <button id="savePort" type="button">Save port</button></div>

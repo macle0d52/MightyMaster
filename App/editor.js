@@ -123,8 +123,43 @@ function metadata(c){
  if(c.mightyAir)return 'Mighty Air · Channel snapshot';
  return [c.artist,c.saved?c.section:c.author,c.saved?c.output:c.variant?(presetSection(c)==='Rhythm'?'Rhythm · Experiment':'Experiment'):c.imported?'QR import':'Community'].filter(Boolean).join('  ·  ')
 }
+let startupMode='default',startupPreset='',lastPreset='';
+function channelOne(){
+ return cards.find(c=>c.mightyAir&&c.channel===1)||cards.find(c=>c.slug==='default-preset-1')||cards[0]
+}
+function startupControls(){
+ const mode=$('startupMode'),preset=$('startupPreset'),help=$('startupHelp');
+ mode.value=startupMode;
+ const options=cards.map(c=>new Option([c.title,metadata(c)].filter(Boolean).join(' — '),c.slug));
+ preset.replaceChildren(...options);
+ const find=slug=>cards.find(c=>c.slug===slug);
+ preset.value=(find(startupPreset)||find(card?.slug)||cards[0])?.slug||'';
+ mode.querySelector('[value=specific]').disabled=!cards.length;
+ function describe(){
+  preset.hidden=mode.value!=='specific';
+  if(mode.value==='specific'){
+   help.textContent=find(startupPreset)?'Opens this preset on the next launch.':'Preset unavailable. Choose another or restore it from Trash.'
+  }else if(mode.value==='last'){
+   help.textContent='Reopens the last library preset. Unsaved edits are not restored.'
+  }else{
+   help.textContent='Opens '+(channelOne()?.title||'the first available preset')+'.'
+  }
+ }
+ mode.onchange=preset.onchange=()=>{
+  startupMode=mode.value;
+  if(startupMode==='specific')startupPreset=preset.value;
+  persist({startupMode,startupPreset});
+  describe()
+ };
+ if(startupMode==='specific'&&!find(startupPreset))preset.selectedIndex=-1;
+ describe()
+}
 let pickingBase = false, comparison = null;
 function choose(c, original=null){
+ if(!embedded&&!c.imported&&c.slug!==lastPreset&&cards.some(item=>item.slug===c.slug)){
+  lastPreset=c.slug;
+  persist({lastPreset})
+ }
  live?.disable();
  comparison=original;
  card=c;base=bytes((original||c).qr);draft=bytes(c.qr);undo=[];redo=[];block=2;viewA=false;
@@ -693,18 +728,19 @@ window.addEventListener('keydown',e=>{
   if(['z','y','s'].includes(k)){e.preventDefault();$(k==='s'?'save':k==='y'||e.shiftKey?'redo':'undo').click()}
  }
 });
-async function start(){
+async function start(autoConnect){
  const lib=await api('library');slots=lib.slots;updateLibrary(lib);
  Gear.init().catch(()=>{$('gearOpen').textContent='Guide unavailable'});
  const params=new URLSearchParams(location.search);
- const ref=params.get('ref')||'local-rhythm';
+ const preferred=startupMode==='specific'?startupPreset:startupMode==='last'?lastPreset:'';
+ const ref=params.get('ref')||cards.find(c=>c.slug===preferred)?.slug||channelOne()?.slug||'default-preset-1';
  const action=params.get('action');
  let initial=cards.find(c=>c.slug===ref);
  if(!initial&&!params.has('ref')&&cards.length)initial=cards[0];
  if(!initial&&trash.some(c=>c.slug===ref))initial=cards[0]||{...trash[0],imported:true};
  if(!initial){
   try{initial=await api('ref',{ref})}
-  catch{notify('Unknown reference.');initial=cards.find(c=>c.slug==='local-rhythm')||cards[0]||{...trash[0],imported:true}}
+  catch{notify('Unknown reference.');initial=channelOne()||{...trash[0],imported:true}}
  }
  const valid=initial.slug===ref&&params.has('ref')&&bytes(initial.qr)[1]===2;
  if(valid&&action==='compare'){
@@ -717,6 +753,8 @@ async function start(){
   $('library').click();return
  }
  choose(initial);
+ // Only a standalone launch may take over the amp. Preserve explicit preset links.
+ if(autoConnect&&live&&!params.has('ref')&&!params.has('action'))$('connect').click();
  if(valid&&action==='save'){
   const output=params.get('output');
   if(output==='hd650'||output==='speakers')card={...card,output:output==='hd650'?'HD 650':'Speakers'};
@@ -733,6 +771,9 @@ function liveControl(settings){
   panel.hidden=true;return
  }
  let socket=null, preset=null, armed=false, flight=null, samples=[], timer=null;
+ const autoConnect=$('autoConnect');
+ autoConnect.checked=settings.autoConnect===true;
+ autoConnect.onchange=()=>persist({autoConnect:autoConnect.checked});
  const syncKnobs=$('syncKnobs');
  syncKnobs.checked=settings.syncKnobs;
  let knobRevision, lastTurn=null;
@@ -760,7 +801,7 @@ function liveControl(settings){
  };
  const showTiming=$('showTiming');
  $('openSettings').hidden=false;
- $('openSettings').onclick=()=>$('settings').showModal();
+ $('openSettings').onclick=()=>{startupControls();$('settings').showModal()};
  showTiming.checked=settings.showTiming;
  function resetTiming(){
   samples=[];
@@ -1399,11 +1440,14 @@ async function initialize(){
  let settings;
  try{settings=await api('settings',{init:seed})}
  catch{settings=seed||{};notify('Could not load Data/settings.json. Check the file.')}
+ startupMode=settings.startupMode||'default';
+ startupPreset=settings.startupPreset||'';
+ lastPreset=settings.lastPreset||'';
  stars=new Set(settings.favorites||[]);
  liveQR=settings.liveQR??true;
  $('qrLive').setAttribute('aria-checked',String(liveQR));
  knobKeys.checked=settings.knobKeys??false;
  live=liveControl({syncKnobs:true,showTiming:false,...settings});
- await start()
+ await start(!embedded&&settings.autoConnect===true)
 }
 initialize().catch(e=>{$('title').textContent='Could not load the library';notify(e.message)});
