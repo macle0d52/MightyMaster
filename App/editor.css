@@ -190,7 +190,7 @@ h3{font-size:22px;letter-spacing:-.4px}dialog p{margin:14px 0}dialog label{displ
 #armHint,#timing{font-size:13px;color:var(--dim)}
 #timing{display:flex;white-space:nowrap;gap:16px;margin:8px 0;font-variant-numeric:tabular-nums}
 #settings .startupRow{margin-top:18px;justify-content:space-between}
-#settings #startupMode:disabled,#settings #startupPreset:disabled{opacity:.55;cursor:not-allowed}
+#settings #startupAmpChannel:disabled,#settings #startupMode:disabled,#settings #startupPreset:disabled{opacity:.55;cursor:not-allowed}
 #settings #startupPreset{width:100%;margin-top:8px}
 #settings #startupAmpHelp,#settings #startupHelp{margin-left:0}
 #settings .portRow{margin-top:18px;justify-content:flex-start;gap:12px}

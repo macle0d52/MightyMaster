@@ -45,6 +45,8 @@ def check(browser, path):
     assert page.get_attribute("#star", "aria-pressed") == "false"
     page.click("#openSettings")
     assert page.input_value("#startupMode")=="default"
+    assert page.is_enabled("#startupMode")
+    assert page.is_disabled("#startupAmpChannel")
     assert page.input_value("#serverPort") == "8769"
     page.fill("#serverPort", "18771")
     page.click("#savePort")
@@ -130,7 +132,7 @@ def check_auto_connect(browser, path):
         page.set_checked("#autoConnect", enabled)
         assert page.is_disabled("#startupMode") == enabled
         assert page.is_disabled("#startupPreset") == enabled
-        assert page.is_enabled("#startupAmpChannel")
+        assert page.is_enabled("#startupAmpChannel") == enabled
         assert page.input_value("#startupMode") == "specific"
         assert page.input_value("#startupPreset") == "jk-crunchy-rock"
         assert "preset from Startup amp channel" in page.inner_text("#startupHelp")
@@ -149,7 +151,14 @@ def check_auto_connect(browser, path):
     for channel in ("7", "0"):
         page.click("#openSettings")
         assert page.is_disabled("#startupMode") and page.is_disabled("#startupPreset")
+        assert page.is_enabled("#startupAmpChannel")
         page.select_option("#startupAmpChannel", channel)
+        page.uncheck("#autoConnect")
+        assert page.is_disabled("#startupAmpChannel")
+        assert page.input_value("#startupAmpChannel") == channel
+        page.check("#autoConnect")
+        assert page.is_enabled("#startupAmpChannel")
+        assert page.input_value("#startupAmpChannel") == channel
         page.wait_for_function("()=>!saving")
         page.click("#settings .close")
         launch()

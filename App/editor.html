@@ -31,13 +31,13 @@
 <label class="line"><input type="checkbox" id="autoConnect" autocomplete="off" aria-describedby="autoConnectHelp">Auto connect</label>
 <p id="autoConnectHelp">Try once on launch. If the amp is unavailable, keep the startup preset.</p>
 <div class="line startupRow"><label for="startupAmpChannel">Startup amp channel</label>
-<select id="startupAmpChannel" autocomplete="off" aria-describedby="startupAmpHelp">
+<select id="startupAmpChannel" disabled autocomplete="off" aria-describedby="startupAmpHelp">
 <option value="0">Current channel</option>
 <option value="1" selected>Channel 1 (default)</option>
 <option value="2">Channel 2</option><option value="3">Channel 3</option>
 <option value="4">Channel 4</option><option value="5">Channel 5</option>
 <option value="6">Channel 6</option><option value="7">Channel 7</option></select></div>
-<p id="startupAmpHelp">Auto connect switches the physical amp to this channel. Manual Connect keeps the current channel. Switching can briefly play at the stored Level.</p>
+<p id="startupAmpHelp">Enable Auto connect to choose a physical channel. Manual Connect keeps the current channel. Switching can briefly play at the stored Level.</p>
 <div class="line startupRow"><label for="startupMode">Startup preset</label>
 <select id="startupMode" autocomplete="off" aria-describedby="startupHelp">
 <option value="last">Last used</option><option value="specific">Specific preset</option>

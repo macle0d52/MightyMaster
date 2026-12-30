@@ -135,7 +135,9 @@ function startupControls(){
  mode.querySelector('[value=specific]').disabled=!cards.length;
  function describe(){
   preset.hidden=mode.value!=='specific';
-  mode.disabled=preset.disabled=$('autoConnect').checked;
+  const automatic=$('autoConnect').checked;
+  $('startupAmpChannel').disabled=!automatic;
+  mode.disabled=preset.disabled=automatic;
   const priority='When Auto connect succeeds, the editor loads the preset from Startup amp channel.';
   if(mode.disabled){
    help.textContent=priority+' If the amp is unavailable, the startup preset stays open. Turn off Auto connect to change it.';
