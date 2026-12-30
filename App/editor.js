@@ -25,7 +25,7 @@ const glyphs=[
  '<path d="M5 16v12m6-19v26m6-30v34m6-30v26m6-22v18m6-14v10m6-15v20m6-17v14m6-11v8m6-6v4"/>'
 ];
 const colors=['#7edfc1','#9cd782','#ffb360','#ff946d','#ae9ef4','#74c2fc','#f1a0c4'];
-const prefix='nux://MightyAmp:', key='guitarTone.favorites.v1';
+const prefix='nux://MightyAmp:';
 const bytes=q=>Array.from(atob(q.slice(prefix.length)),c=>c.charCodeAt(0));
 const encode=d=>prefix+btoa(String.fromCharCode(...d));
 const make=(tag,cls,text)=>{let n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
@@ -42,8 +42,6 @@ function browserSettings(){
   }
   const master=localStorage.getItem('guitarTone.master.v1');
   if(/^\d{1,3}$/.test(master)&&Number(master)<=100)seed.master=Number(master);
-  const saved=JSON.parse(localStorage.getItem(key)||'[]');
-  if(Array.isArray(saved))seed.favorites=saved.filter(x=>typeof x==='string'&&x.length&&x.length<=512)
  }catch{notify('Some browser preferences could not be read.')}
  return seed
 }

@@ -614,7 +614,10 @@ def settings(form):
             changes = form["init"] if current is None else {}
         else:
             changes = form["update"]
-        result = DEFAULTS | (current or {}) | validate_settings(changes)
+        validated = validate_settings(changes)
+        if "init" in form:
+            validated.pop("favorites", None)
+        result = DEFAULTS | (current or {}) | validated
         if result != current:
             tmp = SETTINGS.with_suffix(".json.tmp")
             try:

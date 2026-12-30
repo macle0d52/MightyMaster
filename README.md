@@ -17,7 +17,10 @@ copyright and permission notice.
 
 The 66 built-in presets come from [Mighty Patches](https://www.mightypatches.com/devices/nux-mighty-air-patches/).
 The catalog snapshot is dated December 27, 2026. Thanks to the contributors
-who shared their settings. The portable ZIP includes PRESET-SOURCES.txt
+who shared their settings. Special thanks to Mighty Patches for bringing
+all these presets together in one place.
+
+The portable ZIP includes PRESET-SOURCES.txt
 with each preset title, contributor credit and original page.
 
 ## Update a portable installation without losing presets
@@ -75,9 +78,10 @@ If the port is busy, first check for an existing editor. Press Enter for a
 suggested port, type a different port or press Q to quit. This choice lasts
 one launch. Avoid running two instances against the same Data folder.
 
-On first launch without settings.json, the editor can import preferences
-from the current browser at the active port. A saved settings file takes
-precedence. Bluetooth requires a compatible Windows adapter.
+Favorites start empty on a fresh installation. The editor keeps favorites
+from Data/settings.json when you update or move the application. Other
+preferences may be imported from the browser on first launch.
+Bluetooth requires a compatible Windows adapter.
 
 App contains the editor, static files and device code. Runtime includes
 CPython 3.12.16 and local dependencies. No system Python or AI server is needed.

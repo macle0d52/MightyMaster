@@ -40,9 +40,9 @@ def check(browser, path):
     page.wait_for_function("()=>!saving")
     assert json.loads(path.read_text()) == dict(autoConnect=False, startupMode="default", startupPreset="",
         lastPreset="master-of-puppets", serverPort=8769, master=71, limitMaster=True, knobKeys=True,
-        syncKnobs=False, liveQR=False, showTiming=True, favorites=["master-of-puppets", "missing"])
+        syncKnobs=False, liveQR=False, showTiming=True, favorites=[])
     assert page.input_value("#master") == "25"
-    assert page.get_attribute("#star", "aria-pressed") == "true"
+    assert page.get_attribute("#star", "aria-pressed") == "false"
     page.click("#openSettings")
     assert page.input_value("#startupMode")=="default"
     assert page.input_value("#serverPort") == "8769"
@@ -65,8 +65,8 @@ def check(browser, path):
     assert page.is_checked("#knobKeys") and page.is_checked("#showTiming")
     assert not page.is_checked("#syncKnobs")
     assert page.get_attribute("#qrLive","aria-checked") == "false"
-    assert page.get_attribute("#star", "aria-pressed") == "false"
-    assert json.loads(path.read_text())["favorites"] == ["missing"]
+    assert page.get_attribute("#star", "aria-pressed") == "true"
+    assert json.loads(path.read_text())["favorites"] == ["master-of-puppets"]
     page.close()
 
 
