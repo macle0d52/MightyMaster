@@ -126,7 +126,15 @@ def check_auto_connect(browser, path):
     page.click("#openSettings")
     assert not page.is_checked("#autoConnect")
     assert page.input_value("#startupAmpChannel") == "1"
-    page.check("#autoConnect")
+    for enabled in (False, True, False, True):
+        page.set_checked("#autoConnect", enabled)
+        assert page.is_disabled("#startupMode") == enabled
+        assert page.is_disabled("#startupPreset") == enabled
+        assert page.is_enabled("#startupAmpChannel")
+        assert page.input_value("#startupMode") == "specific"
+        assert page.input_value("#startupPreset") == "jk-crunchy-rock"
+        assert "preset from Startup amp channel" in page.inner_text("#startupHelp")
+        assert page.evaluate("()=>{const d=document.querySelector('#settings');return d.scrollWidth<=d.clientWidth}")
     page.wait_for_function("()=>!saving")
     assert not page.evaluate("attempts")
     launch()
@@ -140,6 +148,7 @@ def check_auto_connect(browser, path):
     page.evaluate("reply({error:'Mighty Air not found.'})")
     for channel in ("7", "0"):
         page.click("#openSettings")
+        assert page.is_disabled("#startupMode") and page.is_disabled("#startupPreset")
         page.select_option("#startupAmpChannel", channel)
         page.wait_for_function("()=>!saving")
         page.click("#settings .close")

@@ -135,6 +135,12 @@ function startupControls(){
  mode.querySelector('[value=specific]').disabled=!cards.length;
  function describe(){
   preset.hidden=mode.value!=='specific';
+  mode.disabled=preset.disabled=$('autoConnect').checked;
+  const priority='When Auto connect succeeds, the editor loads the preset from Startup amp channel.';
+  if(mode.disabled){
+   help.textContent=priority+' If the amp is unavailable, the startup preset stays open. Turn off Auto connect to change it.';
+   return
+  }
   if(mode.value==='specific'){
    help.textContent=find(startupPreset)?'Opens this preset on the next launch.':'Preset unavailable. Choose another or restore it from Trash.'
   }else if(mode.value==='last'){
@@ -142,6 +148,7 @@ function startupControls(){
   }else{
    help.textContent='Opens '+(channelOne()?.title||'the first available preset')+'.'
   }
+  help.textContent+=' '+priority
  }
  mode.onchange=preset.onchange=()=>{
   startupMode=mode.value;
@@ -780,7 +787,10 @@ function liveControl(settings){
  startupAmp.onchange=()=>persist({startupAmpChannel:Number(startupAmp.value)});
  const autoConnect=$('autoConnect');
  autoConnect.checked=settings.autoConnect===true;
- autoConnect.onchange=()=>persist({autoConnect:autoConnect.checked});
+ autoConnect.onchange=()=>{
+  startupControls();
+  persist({autoConnect:autoConnect.checked})
+ };
  const syncKnobs=$('syncKnobs');
  syncKnobs.checked=settings.syncKnobs;
  let knobRevision, lastTurn=null;

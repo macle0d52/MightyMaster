@@ -116,6 +116,13 @@ the stored Level. Keep the amp volume low when testing.
 
 ## Startup preset
 
+When Auto connect succeeds, the editor loads the preset from **Startup amp
+channel**. If the amp is unavailable, the startup preset stays open.
+
+While Auto connect is on, **Startup preset** and the specific preset list
+are disabled. To change the fallback, turn off Auto connect, choose a
+startup preset and turn Auto connect back on. Your selection is retained.
+
 Settings > Startup preset applies when opening the editor without a ref.
 Channel 1 (default) opens the local snapshot of channel 1 or the factory
 Default preset 1 when no snapshot exists. Last used remembers the last library preset opened in the

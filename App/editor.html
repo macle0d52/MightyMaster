@@ -42,8 +42,8 @@
 <select id="startupMode" autocomplete="off" aria-describedby="startupHelp">
 <option value="last">Last used</option><option value="specific">Specific preset</option>
 <option value="default">Channel 1 (default)</option></select></div>
-<select id="startupPreset" aria-label="Specific preset" autocomplete="off" hidden></select>
-<p id="startupHelp"></p>
+<select id="startupPreset" aria-label="Specific preset" aria-describedby="startupHelp" autocomplete="off" hidden></select>
+<p id="startupHelp" aria-live="polite"></p>
 <div class="line portRow"><label for="serverPort">Server port</label>
 <input id="serverPort" type="number" min="1024" max="65535" required autocomplete="off" aria-describedby="portHelp">
 <button id="savePort" type="button">Save port</button></div>
