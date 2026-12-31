@@ -4,6 +4,39 @@ from check_settings import isolated_page
 from playwright.sync_api import sync_playwright
 
 
+def check_sort(page):
+    def sample(route):
+        response = route.fetch()
+        data = response.json()
+        base = next(c for c in data["cards"] if c["slug"] == "master-of-puppets")
+        data["cards"][:0] = [dict(base, saved=True, title=name, slug=f"sort-{i}",
+                                 created=f"2026-12-{day}T12:00:00Z")
+                             for i, (name, day) in enumerate([("Bravo", 11), ("Zulu", 13), ("alpha", 12)])]
+        route.fulfill(response=response, json=data)
+
+    page.route("**/api/library", sample)
+    sort = page.locator("#librarySort")
+    rows = page.locator("#results .item button:first-child")
+    for expected in (["Zulu", "alpha", "Bravo"], ["alpha", "Bravo", "Zulu"]):
+        page.goto(editor.ORIGIN + "/")
+        page.wait_for_selector("#verified.ready")
+        page.click("#library")
+        for tab in ("all", "converted", "adapted", "air", "stars", "trash", "saved"):
+            page.click(f'[data-tab="{tab}"]')
+            assert sort.is_visible()
+            assert sort.input_value() == ("az" if expected[0] == "alpha" else "newest")
+            assert sort.evaluate("""el=>{
+                const box=el.getBoundingClientRect(), label=el.parentElement.getBoundingClientRect();
+                return box.left-label.left<75 && Math.abs(box.right-label.right)<1 &&
+                  el.closest('#drawer').getBoundingClientRect().right-box.right<45;
+            }""")
+        assert rows.evaluate_all("els=>els.map(e=>e.firstChild.textContent)") == expected
+        sort.select_option("az")
+        assert rows.first.inner_text().startswith("alpha")
+    sort.select_option("newest")
+    assert rows.first.inner_text().startswith("Zulu")
+
+
 def check_sections(page):
     for ref, section in [("master-of-puppets", "Rhythm"),
                          ("master-of-puppets~bass38", "Rhythm"),
@@ -151,6 +184,7 @@ def check(page):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True)
+        check_sort(isolated_page(browser))
         check(isolated_page(browser))
         check_sections(isolated_page(browser))
         browser.close()

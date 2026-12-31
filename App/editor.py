@@ -124,7 +124,7 @@ def saved(*, mighty_air=False, converted=False, adapted=False):
                         extra = dict(channel=number, toneName=name)
                         break
             yield dict(slug=f.stem, title=title, qr=c["qr"], artist=c.get("artist",""), **extra,
-                       author=author, saved=not mighty_air,
+                       author=author, saved=not mighty_air, created=c.get("created"),
                        mightyAir=mighty_air, section=c["section"], output=c["output"])
         except (OSError, KeyError, TypeError, ValueError):
             continue

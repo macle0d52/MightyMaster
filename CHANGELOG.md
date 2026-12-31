@@ -1,5 +1,10 @@
 # Mighty Master release notes
 
+## Unreleased
+
+- Choose Newest or A-Z across all preset library tabs. The browser remembers
+  the selection. Presets without a creation date appear last under Newest.
+
 ## 1.0.0 · 2026-12-31
 
 First numbered portable release for Windows x64 and NUX Mighty Air V2.

@@ -565,19 +565,33 @@ function askTrash(c){
  $('moveTrash').onclick=()=>{$('trashConfirm').close();changeLibrary('trash',c)};
  $('trashConfirm').showModal()
 }
+const librarySort=$('librarySort'), sortKey='mightyMaster.librarySort';
+const titleOrder=new Intl.Collator('en',{sensitivity:'base',numeric:true});
+try{
+ if((localStorage.getItem(sortKey)??localStorage.getItem('mightyMaster.savedSort'))==='az')librarySort.value='az'
+}catch{}
+librarySort.onchange=()=>{
+ try{localStorage.setItem(sortKey,librarySort.value)}catch{}
+ list()
+};
 function list(){
  $('filters').querySelector('[data-tab="trash"]').hidden=pickingBase;
  if(pickingBase&&tab==='trash')tab='all';
  $('clean').hidden=tab!=='trash';
  $('clean').disabled=moving||!trash.length||!trashRevision;
- $('sortHint').textContent=tab==='trash'?'Restore a preset to its original collection.':tab==='air'?'Channel order':tab==='saved'?'Newest first':
-  tab==='converted'?'Converted · A–Z · Experimental Air presets':
-  tab==='adapted'?'Adapted · A–Z · Replacement amp or cabinet':
-  'My presets · newest first   /   Converted, Adapted and catalog · A–Z   /   Mighty Air · channel order';
+ $('sortHint').textContent=tab==='trash'?'Restore a preset to its original collection.':
+  tab==='converted'?'Experimental Air presets':tab==='adapted'?'Replacement amp or cabinet':'';
  const words=$('query').value.toLowerCase().trim().split(/\s+/);
  $('filters').querySelectorAll('button').forEach(b=>pressed(b,b.dataset.tab===tab));
  const results=$('results');results.replaceChildren();
- for(const c of tab==='trash'?trash:cards){
+ const visible=[...(tab==='trash'?trash:cards)];
+ if(librarySort.value==='az')visible.sort((a,b)=>titleOrder.compare(a.title,b.title));
+ else{
+  // Keep undated catalog entries and channel snapshots in their original order.
+  const created=c=>Date.parse(c.created)||0;
+  visible.sort((a,b)=>created(b)-created(a))
+ }
+ for(const c of visible){
   if(tab==='stars'&&!stars.has(c.slug)||tab==='saved'&&(!c.saved||c.converted||c.adapted)||
      tab==='converted'&&!c.converted||tab==='adapted'&&!c.adapted||tab==='air'&&!c.mightyAir)continue;
   const raw=bytes(c.qr);
