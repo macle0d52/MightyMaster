@@ -13,7 +13,7 @@
 <body>
 <header><div class="wrap top">
 <div class="identity"><svg viewBox="0 0 40 36" width="40" height="36" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 16v5m8-12v18m8-23v28m8-20v12m8-9v6"/></svg>Mighty Master</div>
-<span class="device">MIGHTY AIR <i>/</i> V2</span><div class="spacer"></div>
+<span class="device">MIGHTY AIR <i>/</i> V2</span><span id="ampInfo"><span id="ampFirmware"></span><span id="ampBattery" title="The battery level may read higher than it actually is while charging."></span><span id="ampUsb" role="img" aria-label="PC USB Connected" title="PC USB Connected" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 2h10l-6 8h7L6 23l4-10H3z"/></svg></span></span><div class="spacer"></div>
 <button id="library" data-icon="library">Preset library <span id="count"></span></button>
 <button id="import" data-icon="upload" title="Open a Mighty Air or Plug QR code, or convert a Plug Pro or Space preset for Mighty Air.">Import QR</button><input id="file" hidden type="file" accept="image/png,image/jpeg,image/webp">
 <button id="openSettings" data-icon="settings" aria-label="Settings" aria-haspopup="dialog" hidden><span>Settings</span></button>
@@ -28,6 +28,8 @@
 <p id="knobKeysHelp">Click or Tab to select a knob, then adjust it with the arrow keys. Double-click reset works with this setting on or off.</p>
 <label class="line"><input type="checkbox" id="limitMaster" checked autocomplete="off" aria-describedby="limitMasterHelp">Limit Master to 25% on startup</label>
 <p id="limitMasterHelp">When off, the next launch restores the last saved volume, even above 25%. This does not change the current volume.</p>
+<label class="line"><input type="checkbox" id="keepPresetOnConnect" autocomplete="off" aria-describedby="keepPresetHelp">Keep current preset on connect</label>
+<p id="keepPresetHelp">Keep the open preset and edits on manual or automatic connection. Use Read current channel to load the amp sound or Send to Amp to play your preset.</p>
 <label class="line"><input type="checkbox" id="autoConnect" autocomplete="off" aria-describedby="autoConnectHelp">Auto connect</label>
 <p id="autoConnectHelp">Try once on launch. If the amp is unavailable, keep the startup preset.</p>
 <div class="line startupRow"><label for="startupAmpChannel">Startup amp channel</label>

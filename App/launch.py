@@ -1,7 +1,9 @@
 """Run the standalone editor on its own loopback origin."""
 import argparse
+import asyncio
 import logging
 import os
+import signal
 import sys
 from pathlib import Path
 
@@ -31,6 +33,13 @@ class EditorServer(uvicorn.Server):
                 log.warning("Open the address above in your browser.")
 
 
+def run_server(server, sock):
+    # Windows Proactor can raise WSAEINVAL on shutdown of an already
+    # disconnected Chrome socket before detaching it from Server.wait_closed.
+    # Limit the selector loop to the server. Playwright needs its own loop.
+    asyncio.run(server.serve(sockets=[sock]), loop_factory=asyncio.SelectorEventLoop)
+
+
 def main():
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s.%(msecs)03d %(levelname)s: %(message)s",
@@ -47,14 +56,17 @@ def main():
         try:
             server = EditorServer(config)
             server.open_browser = not args.no_browser
-            server.run(sockets=[sock])
+            run_server(server, sock)
         finally:
             ports.unpublish(editor.INSTANCE)
 
 
 if __name__ == "__main__":
+    # Uvicorn replays the signal after graceful shutdown. Treat Ctrl+Break
+    # like Ctrl+C so the runtime marker is removed by main's finally block.
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, signal.default_int_handler)
     try:
         main()
     except KeyboardInterrupt:
-        # Uvicorn replays SIGINT after completing graceful shutdown.
         pass

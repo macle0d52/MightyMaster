@@ -136,7 +136,7 @@ def check_physical(page, ws, device):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     def route(socket):
-        assert socket.url.endswith("/live?master=5&knobs=1")
+        assert socket.url.endswith("/live?master=5&knobs=1&battery=1&usb=1")
         socket.send(json.dumps(ws.receive_json()))
         def relay(text):
             ws.send_json(json.loads(text))
@@ -237,7 +237,7 @@ def check(page, ws, device):
     page.on("pageerror", lambda e: errors.append(str(e)))
     previews=[]
     def route(socket):
-        assert socket.url.endswith("/live?master=10&knobs=1")
+        assert socket.url.endswith("/live?master=10&knobs=1&battery=1&usb=1")
         socket.send(json.dumps(ws.receive_json()))
         def relay(text):
             message = json.loads(text)
@@ -277,6 +277,16 @@ def check(page, ws, device):
     page.click("#master")
     page.keyboard.press("ArrowDown")
     assert page.inner_text("#masterValue")=="34%"
+    for width in (960, 1280):
+        page.set_viewport_size(dict(width=width, height=800))
+        assert page.evaluate("""() => {
+            const dial = document.querySelector('#masterDial');
+            const style = getComputedStyle(dial);
+            const edge = dial.getBoundingClientRect().bottom +
+                parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+            return dial.matches(':focus-within') && style.outlineStyle === 'solid' &&
+                document.querySelector('#masterValue').getBoundingClientRect().top >= edge + 2;
+        }"""), width
     page.locator("#master").fill("15")
     assert page.inner_text("#masterValue") == "15%"
     assert "Draft Level" not in page.inner_text(".masterRow")

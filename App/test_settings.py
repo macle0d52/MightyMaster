@@ -36,6 +36,10 @@ class SettingsTests(TestCase):
     def test_startup_preferences(self):
         self.path.write_text('{"master": 12}')
         self.assertFalse(self.post(init={}).json()["autoConnect"])
+        self.assertFalse(self.post(init=None).json()["keepPresetOnConnect"])
+        self.assertEqual(self.post(update={"keepPresetOnConnect": 1}).status_code, 400)
+        self.post(update={"keepPresetOnConnect": True})
+        self.assertTrue(self.post(init=None).json()["keepPresetOnConnect"])
         self.assertEqual(self.post(init=None).json()["startupAmpChannel"], 1)
         for channel in range(8):
             self.post(update={"startupAmpChannel": channel})

@@ -27,15 +27,19 @@ If the last or selected preset is missing, the editor follows the Channel 1 fall
 
 ### Auto connect on
 
-**Startup amp channel** is available. **Startup preset** and its preset list are disabled. The editor opens the saved startup preset and tries to connect once.
+**Startup amp channel** is available. By default, **Startup preset** and its preset list are disabled. The editor opens the saved startup preset and tries to connect once.
 
 - **Channel 1 (default)** selects physical channel 1. This also applies when upgrading from a version without this setting.
 - **Channel 2** through **Channel 7** select the corresponding physical channel.
 - **Current channel** keeps the channel already active on the amp.
 
-If the connection succeeds, the editor applies **Master** and replaces the local preset with the sound stored on the selected amp channel. It does not send the startup preset, overwrite a channel or enable **Live Control**.
+By default, if the connection succeeds, the editor applies **Master** and replaces the local preset with the sound stored on the selected amp channel. It does not send the startup preset, overwrite a channel or enable **Live Control**.
 
 If the amp is unavailable, the local startup preset stays open. To change this fallback, turn off **Auto connect**, choose a **Startup preset** and turn **Auto connect** back on.
+
+### Keep current preset on connect
+
+Enable this option in Settings to keep the open preset, unsaved edits and undo history on manual connection. With Auto connect, both startup selectors are available. The amp uses the startup channel and the editor keeps its startup preset. Master still applies. Your draft stays separate from the amp until you choose **Send to Amp**. Choose **Read current channel** to load the saved channel instead. Channel switches work as before. This option is off by default.
 
 ### Manual connections and direct links
 
@@ -95,6 +99,8 @@ A converted preset can sound different even when no replacement is needed. Might
 
 ### Sync amp knobs
 
+The header shows firmware and the amp's reported battery percentage next to MIGHTY AIR / V2. The editor requests a reading immediately after connection and startup channel verification and every 15 seconds thereafter. If the first reading is missing, the editor retries once after about a second. A missing reply hides the battery indicator. Disconnecting clears both readings. The lightning bolt (PC USB Connected) means Windows currently detects MIGHTY AIR USB. The icon does not confirm charging. When Windows reports PC USB removal, the editor waits five seconds before requesting a fresh reading, then resumes 15-second polling. Reconnecting during the delay cancels the extra request. A wall adapter or charge-only cable will not trigger it.
+
 **Sync amp knobs** is on by default. While connected, the editor follows physical knob movements in the linked B draft and updates its QR code, even with **Live Control** off. **Live Control** governs edits sent from the PC.
 
 The editor cannot read initial knob positions. Moving a knob leaves the saved channel, the A view and unrelated library presets unchanged. **Undo** groups a continuous turn into one edit. A hardware edit cancels a pending **Save to Amp** confirmation.
@@ -153,3 +159,9 @@ Set-Location App
 With the editor running and Chrome installed, run each `check_*.py` file from `App` with the same interpreter. These checks use Playwright, temporary storage for changes and simulated device traffic. The QR conversion check uses four local QR codes in `Data/BrowserFixtures`.
 
 The compatibility helpers `webui.py` and `bundle.py` are retained for regression tests only.
+
+## Browser checks on Windows
+
+From the development folder, run `Runtime\python.exe -I -B App\run_browser_checks.py check_settings check_transfer` with the browser test dependencies and Chrome installed. Supply one or more check module names without the .py extension.
+
+The runner starts a loopback server inside the test process on a temporary port for each check. It uses temporary settings and saved presets, blocks real BLE connections and leaves the regular runtime marker alone. A failed check still requests shutdown and waits up to five seconds for the server thread. Use this runner for browser tests instead of launching a separate copy of the application.

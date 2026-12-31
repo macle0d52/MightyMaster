@@ -137,8 +137,10 @@ function startupControls(){
   preset.hidden=mode.value!=='specific';
   const automatic=$('autoConnect').checked;
   $('startupAmpChannel').disabled=!automatic;
-  mode.disabled=preset.disabled=automatic;
-  const priority='When Auto connect succeeds, the editor loads the preset from Startup amp channel.';
+  const keep=$('keepPresetOnConnect').checked;
+  mode.disabled=preset.disabled=automatic&&!keep;
+  const priority=keep?'The editor keeps this preset when the amp connects.':
+   'When Auto connect succeeds, the editor loads the preset from Startup amp channel.';
   if(mode.disabled){
    help.textContent=priority+' If the amp is unavailable, the startup preset stays open. Turn off Auto connect to change it.';
    return
@@ -787,6 +789,12 @@ function liveControl(settings){
  const startupAmp=$('startupAmpChannel');
  startupAmp.value=String(settings.startupAmpChannel??1);
  startupAmp.onchange=()=>persist({startupAmpChannel:Number(startupAmp.value)});
+ const keepPreset=$('keepPresetOnConnect');
+ keepPreset.checked=settings.keepPresetOnConnect===true;
+ keepPreset.onchange=()=>{
+  startupControls();
+  persist({keepPresetOnConnect:keepPreset.checked})
+ };
  const autoConnect=$('autoConnect');
  autoConnect.checked=settings.autoConnect===true;
  autoConnect.onchange=()=>{
@@ -993,7 +1001,9 @@ function liveControl(settings){
   confirmed=masterFlight=null;knobRevision=undefined;lastTurn=null;
   const old=socket;socket=null;flight=null;preset=null;disable();old?.close();
   showInactiveChannels();
-  connect.classList.add('primary');connect.textContent='Connect';state.textContent=reason
+  connect.classList.add('primary');connect.textContent='Connect';state.textContent=reason;
+  $('ampUsb').hidden=true;
+  $('ampFirmware').textContent=$('ampBattery').textContent=''
  }
  function flush(){
   timer=null;
@@ -1305,8 +1315,9 @@ function liveControl(settings){
  function openConnection(automatic){
   if(socket){disconnect();return}
   connect.classList.remove('primary');state.textContent='Disconnected';connect.textContent='Cancel';
+  let keepInitial=keepPreset.checked;
   const target=automatic&&Number(startupAmp.value)?'&startupAmpChannel='+startupAmp.value:'';
-  const ws=socket=new WebSocket('ws://'+location.host+'/live?master='+master.valueAsNumber+'&knobs='+(syncKnobs.checked?1:0)+target);
+  const ws=socket=new WebSocket('ws://'+location.host+'/live?master='+master.valueAsNumber+'&knobs='+(syncKnobs.checked?1:0)+target+'&battery=1&usb=1');
   // Read the remaining slots serially so user commands can run between reads.
   let remaining=null;
   function readNextChannel(){
@@ -1324,6 +1335,15 @@ function liveControl(settings){
    if(socket!==ws)return;
    const msg=JSON.parse(e.data);
    if(disconnectTimer!==null&&!msg.error&&msg.drums!=='stop')return;
+   if('ampUsb' in msg){$('ampUsb').hidden=msg.ampUsb!==true;return}
+   if('batteryPercent' in msg){
+    const battery=$('ampBattery'),value=msg.batteryPercent;
+    battery.textContent=value===null?'':value+'%';
+    battery.classList.toggle('low',value!==null&&value<=20);
+    battery.classList.toggle('medium',value>20&&value<=40);
+    battery.style.setProperty('--charge',battery.textContent);
+    return
+   }
    if(msg.knobs){followKnobs(msg);return}
    if(msg.staleLive){
     // An amp turn overtook a draft already on the wire. Re-diff only the latest edit.
@@ -1439,14 +1459,18 @@ function liveControl(settings){
      '. Playback Master '+msg.master+'%. Previous sound in My presets.');return
    }
    preset=msg;acknowledged=bytes(msg.working||preset.qr);disable();panel.classList.add('online');
-   state.textContent=msg.firmwareVersion?'Connected · FW '+msg.firmwareVersion:'Connected';
+   state.textContent='Connected';
+   $('ampFirmware').textContent=msg.firmwareVersion?'FW '+msg.firmwareVersion:'';
    connect.textContent='Disconnect';
    showChannel();updateMaster();
    resetTiming();
    showDelivery('');
-   // A button switch already confirmed discarding the previous draft.
-   if(msg.switched)chooseChannel(preset);
-   else loadChannel(preset);
+   // Only the first snapshot belongs to Connect. Reads and switches stay explicit.
+   if(!keepInitial){
+    if(msg.switched)chooseChannel(preset);
+    else loadChannel(preset);
+   }
+   keepInitial=false;
    if(canPreview&&remaining===null){
     remaining=channelColors.map((_,i)=>i+1).filter(n=>n!==preset.channel);
     readNextChannel()

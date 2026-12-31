@@ -1,10 +1,21 @@
 # Mighty Master release notes
 
-## 1.0.0 · 2026-12-30
+## 1.0.0 · 2026-12-31
 
 First numbered portable release for Windows x64 and NUX Mighty Air V2.
 The personal ZIP includes the offline catalog and
 Python runtime. Keep this package private.
+
+### December 31 rebuild
+
+- Keep current preset on connect preserves the open preset and edits during
+  manual and automatic connections. The setting is off by default.
+- The Master volume focus ring clears the percentage when using arrow keys.
+
+- The header shows firmware, battery level and a PC USB indicator.
+  The battery reading refreshes five seconds after PC USB removal.
+- Fixed a Windows shutdown hang after closing browser tabs and restored
+  runtime marker cleanup on Ctrl+Break.
 
 ### Included
 

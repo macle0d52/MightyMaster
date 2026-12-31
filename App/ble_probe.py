@@ -91,6 +91,12 @@ class Air:
     def __init__(self, client):
         self.client = client
         self.firmware_version = None
+        self.battery_received = asyncio.Event()
+        self.battery = None
+        self.battery_due = 0
+        self.unplug_refresh = None
+        self.battery_retry = None
+        self.battery_deadline = None
         self.master = DEFAULT_MASTER
         self.source_level = None
         self.queue = asyncio.Queue(maxsize=64)
@@ -130,7 +136,54 @@ class Air:
         else:
             self.tempo_parts.clear()
 
+    def pc_usb_changed(self, present):
+        # Allow the reported charge to settle after removing PC power.
+        self.unplug_refresh = None if present else perf_counter() + 5
+
+    async def poll_battery(self):
+        # Keep optional telemetry out of the preset request queue.
+        now = perf_counter()
+        if self.battery_deadline is not None and now >= self.battery_deadline:
+            self.battery_deadline = self.battery = None
+        if self.unplug_refresh is not None:
+            if now < self.unplug_refresh:
+                return
+            self.unplug_refresh = None
+        elif now < self.battery_due:
+            if self.battery_retry is None or now < self.battery_retry:
+                return
+        # Retry only a missed first reading, once per connection.
+        self.battery_retry = now + 1 if self.battery_due == 0 else None
+        self.battery_received.clear()
+        self.battery_due = now + 15
+        self.battery_deadline = now + 3
+        packet = bytes.fromhex("80 80 f0 00 11 22 30 00 70 05 42 00 00 00 00 80 f7")
+        try:
+            await asyncio.wait_for(self.write_midi(packet, response=False), 0.5)
+        except Exception:
+            # An unavailable battery reading must not disconnect Live Control.
+            self.battery_deadline = self.battery = None
+            return
+        # Give the amp time to reply before the next channel preview request.
+        # Late notifications still update the indicator outside this short wait.
+        if not self.battery_received.is_set():
+            try:
+                await asyncio.wait_for(self.battery_received.wait(), 0.25)
+            except TimeoutError:
+                pass
+
     def receive(self, _, data):
+        # Mighty Air 2.3, Mightier Amp plugAirCommunication / NuxDevice.
+        if data[2:11] == bytes.fromhex("f0 00 11 22 30 00 70 05 42"):
+            if (self.battery_deadline is not None and len(data) == 17
+                    and data[0] >= 128 and data[1] >= 128 and data[-2] >= 128
+                    and data[-1] == 247 and data[11] <= 100 and max(data[12:15]) < 128):
+                self.battery_retry = None
+                self.battery = data[11]
+                self.battery_received.set()
+                self.battery_deadline = None
+                self.activity.set()
+            return
         valid_cc = (len(data) == 5 and data[0] & 0x80 and data[1] & 0x80
                     and data[2] == 176 and data[4] < 128)
         if valid_cc and data[3] in TEMPO_CC:

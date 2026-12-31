@@ -38,7 +38,7 @@ def check(browser, path):
     page.goto(url)
     page.wait_for_selector("#star[aria-pressed]")
     page.wait_for_function("()=>!saving")
-    assert json.loads(path.read_text()) == dict(autoConnect=False, startupAmpChannel=1, startupMode="default", startupPreset="",
+    assert json.loads(path.read_text()) == dict(autoConnect=False, keepPresetOnConnect=False, startupAmpChannel=1, startupMode="default", startupPreset="",
         lastPreset="master-of-puppets", serverPort=8769, master=71, limitMaster=True, knobKeys=True,
         syncKnobs=False, liveQR=False, showTiming=True, favorites=[])
     assert page.input_value("#master") == "25"
@@ -127,6 +127,7 @@ def check_auto_connect(browser, path):
     assert not page.evaluate("attempts")
     page.click("#openSettings")
     assert not page.is_checked("#autoConnect")
+    assert not page.is_checked("#keepPresetOnConnect")
     assert page.input_value("#startupAmpChannel") == "1"
     for enabled in (False, True, False, True):
         page.set_checked("#autoConnect", enabled)
@@ -178,10 +179,73 @@ def check_auto_connect(browser, path):
     assert page.inner_text("#connection") == "Connected"
     page.evaluate("data=>reply(data)",dict(qr=NATIVE, channel=5, amp="Dual Rect", firmwareVersion="2.3",
                   cab="V412", master=25, sourceLevel=None, syncKnobs=True))
-    assert page.inner_text("#connection") == "Connected · FW 2.3"
+    assert page.inner_text("#connection") == "Connected"
+    assert page.inner_text("#ampFirmware") == "FW 2.3"
+    for percent in (19, 0, 20, 21, 40, 41, 20, None, 100):
+        page.evaluate("value => reply({batteryPercent:value})", percent)
+        assert page.inner_text("#ampBattery") == ("" if percent is None else f"{percent}%")
+        if percent is not None:
+            expected = ("rgb(255, 119, 119)" if percent <= 20 else
+                        "rgb(255, 209, 102)" if percent <= 40 else "rgb(126, 223, 193)")
+            assert page.eval_on_selector("#ampBattery", """el => [
+                getComputedStyle(el).color, getComputedStyle(el, '::before').color
+            ]""") == [expected, expected]
+    assert page.is_hidden("#ampUsb")
+    for present in (True, False, True):
+        page.evaluate("value => reply({ampUsb:value})", present)
+        assert page.is_visible("#ampUsb") == present
+        assert page.get_attribute("#ampUsb", "title") == "PC USB Connected"
+        assert page.get_attribute("#ampUsb", "aria-label") == "PC USB Connected"
+        assert page.inner_text("#ampBattery") == "100%"
+        page.hover("#ampBattery")
+        assert page.get_attribute("#ampBattery", "title") == (
+            "The battery level may read higher than it actually is while charging.")
+    for width in (930, 1024, 1280, 1920):
+        page.set_viewport_size(dict(width=width, height=900))
+        assert page.evaluate("""() => {
+            const bar=document.querySelector('.top'), info=document.querySelector('#ampInfo');
+            return bar.scrollWidth<=bar.clientWidth && info.getBoundingClientRect().left >=
+                document.querySelector('.device').getBoundingClientRect().right
+        }"""), width
     page.evaluate("reply({error:'Bluetooth disconnected.'})")
     assert page.inner_text("#connection") == "Bluetooth disconnected."
+    assert page.is_hidden("#ampUsb")
+    assert not page.inner_text("#ampInfo").strip()
     assert json.loads(path.read_text())["startupPreset"]=="jk-crunchy-rock"
+    page.click("#openSettings")
+    page.check("#keepPresetOnConnect")
+    assert page.is_enabled("#startupMode") and page.is_enabled("#startupPreset")
+    assert page.is_enabled("#startupAmpChannel")
+    page.wait_for_function("()=>!saving")
+    page.click("#settings .close")
+    snapshot = dict(qr=NATIVE, channel=5, amp="Dual Rect", cab="V412", master=25,
+                    sourceLevel=None, syncKnobs=True, knobRevision=0)
+    launch()
+    assert page.is_checked("#keepPresetOnConnect")
+    assert page.evaluate("attempts.length===1")
+    page.evaluate("data=>reply(data)", snapshot)
+    assert page.evaluate("card.slug==='jk-crunchy-rock'")
+    assert page.is_disabled("#arm") and page.is_enabled("#sendAmp")
+    page.evaluate("window.WebSocket.prototype.send=text=>window.sent=JSON.parse(text)")
+    page.click("#readAmp")
+    assert page.evaluate("sent.read===true")
+    page.evaluate("data=>reply(data)", snapshot)
+    page.wait_for_function("()=>card.liveCopy && card.snapshot.channel===5")
+    launch("/?ref=master-of-puppets")
+    before = page.evaluate("encode(draft)")
+    gain = page.locator("#param12")
+    gain.fill("23" if gain.input_value()!="23" else "24")
+    gain.press("Tab")
+    edited = page.evaluate("encode(draft)")
+    assert edited != before
+    page.click("#connect")
+    page.evaluate("data=>reply(data)", snapshot)
+    page.evaluate("reply({channel:5,knobs:{12:71},knobRevision:1})")
+    assert page.evaluate("card.slug==='master-of-puppets' && encode(draft)") == edited
+    assert not page.locator("dialog[open]").count()
+    assert page.is_disabled("#arm") and page.is_enabled("#readAmp")
+    page.click("#undo")
+    assert page.evaluate("encode(draft)") == before
     page.close()
 
 

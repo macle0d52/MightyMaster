@@ -17,6 +17,7 @@ class FakeMidi:
     def __init__(self):
         self.channel = 4
         self.version = 23
+        self.percent = 19
         self.patch = unpack(NATIVE)[2:] + bytes(8)
         self.writes = []
         self.trace = []
@@ -32,6 +33,8 @@ class FakeMidi:
             self.writes.append(packet)
             if packet[3] == 49:
                 self.channel = packet[4]
+        elif packet == bytes.fromhex("80 80 f0 00 11 22 30 00 70 05 42 00 00 00 00 80 f7"):
+            reply(bytes.fromhex("00 11 22 30 00 70 05 42") + bytes([self.percent, 5, 78, 58]))
         elif packet[8:-2] == bytes([0]):
             reply(bytes.fromhex("00 11 22 30 00 10") + bytes([self.version]))
         elif packet[8:-2] == bytes([112, 22, 0]):
@@ -49,6 +52,69 @@ class FakeMidi:
         yield self.air
 
 
+class BatteryTest(unittest.IsolatedAsyncioTestCase):
+    async def test_startup_retry_only_on_missing_reply(self):
+        from unittest.mock import AsyncMock
+        for answered in (False, True):
+            air = ble_probe.Air(AsyncMock())
+            with patch.object(ble_probe, "perf_counter", return_value=10) as clock:
+                await air.poll_battery()
+                if answered:
+                    air.receive(None, bytes.fromhex("80 80 f0 00 11 22 30 00 70 05 42 00 05 4e 3a 80 f7"))
+                for now in (10.5, 11, 12, 14, 24.99):
+                    clock.return_value = now
+                    await air.poll_battery()
+                    expected = 1 if answered or now < 11 else 2
+                    self.assertEqual(air.client.write_gatt_char.await_count, expected)
+                clock.return_value = 25 if answered else 26
+                await air.poll_battery()
+                self.assertEqual(air.client.write_gatt_char.await_count, expected + 1)
+
+    async def test_pc_usb_settle_and_reconnect(self):
+        device = FakeMidi()
+        air = device.air
+        with patch.object(ble_probe, "perf_counter", return_value=10) as clock:
+            await air.poll_battery()
+            clock.return_value = 11
+            air.pc_usb_changed(False)
+            clock.return_value = 12
+            air.pc_usb_changed(True)
+            clock.return_value = 16
+            await air.poll_battery()
+            self.assertEqual(len(device.trace), 1)
+            clock.return_value = 24
+            air.pc_usb_changed(False)
+            clock.return_value = 28.999
+            await air.poll_battery()
+            self.assertEqual(len(device.trace), 1)
+            clock.return_value = 29
+            await air.poll_battery()
+            self.assertEqual(len(device.trace), 2)
+            self.assertEqual(air.battery_due, 44)
+
+    async def test_timeout_and_retry(self):
+        from unittest.mock import AsyncMock
+        air = ble_probe.Air(AsyncMock())
+        air.battery = 19
+        air.battery_due = 10  # A subsequent regular poll.
+        with patch.object(ble_probe, "perf_counter", return_value=10) as clock:
+            await air.poll_battery()
+            air.receive(None, bytes.fromhex("80 80 f0 00 11 22 30 00 70 05 42 65 05 4e 3a 80 f7"))
+            clock.return_value = 13
+            await air.poll_battery()
+            self.assertIsNone(air.battery)
+            self.assertEqual(air.client.write_gatt_char.await_count, 1)
+            clock.return_value = 24.999
+            await air.poll_battery()
+            self.assertEqual(air.client.write_gatt_char.await_count, 1)
+            clock.return_value = 25
+            await air.poll_battery()
+            self.assertEqual(air.client.write_gatt_char.await_count, 2)
+            air.receive(None, bytes.fromhex("80 80 f0 00 11 22 30 00 70 05 42 00 05 4e 3a 80 f7"))
+            self.assertEqual(air.battery, 0)
+            self.assertTrue(air.queue.empty())
+
+
 class LiveTest(unittest.TestCase):
     def setUp(self):
         self.device = FakeMidi()
@@ -57,6 +123,44 @@ class LiveTest(unittest.TestCase):
 
     def open(self, origin=editor.ORIGIN):
         return self.client.websocket_connect(f"{editor.ORIGIN.replace('http:', 'ws:')}/live", headers={"origin": origin})
+
+    def test_usb_removal_refreshes_battery(self):
+        url = editor.ORIGIN.replace("http:", "ws:") + "/live?battery=1&usb=1"
+        from time import monotonic
+        from itertools import chain, repeat
+        with patch.object(editor, "amp_usb_present", side_effect=chain([True], repeat(False))):
+            with self.client.websocket_connect(url, headers={"origin": editor.ORIGIN}) as ws:
+                self.assertEqual(ws.receive_json()["firmwareVersion"], "2.3")
+                self.assertEqual(ws.receive_json(), {"batteryPercent": 19})
+                self.assertEqual(ws.receive_json(), {"ampUsb": True})
+                self.device.percent = 14
+                self.assertEqual(ws.receive_json(), {"ampUsb": False})
+                removed = monotonic()
+                self.assertEqual(ws.receive_json(), {"batteryPercent": 14})
+                self.assertGreaterEqual(monotonic() - removed, 4.9)
+                self.assertEqual(sum(p[8:11] == bytes.fromhex("70 05 42")
+                                     for p, _ in self.device.trace), 2)
+                self.assertFalse(self.device.writes)
+
+    def test_battery_feedback(self):
+        url = editor.ORIGIN.replace("http:", "ws:") + "/live?battery=1"
+        with self.client.websocket_connect(url, headers={"origin": editor.ORIGIN}) as ws:
+            self.assertEqual(ws.receive_json()["firmwareVersion"], "2.3")
+            self.assertEqual(ws.receive_json(), {"batteryPercent": 19})
+            commands = [packet[8:-2] for packet, _ in self.device.trace]
+            battery = bytes.fromhex("70 05 42 00 00 00 00")
+            self.assertEqual(commands[0], bytes([0]))
+            self.assertEqual(commands[-1], battery)
+            self.assertEqual(commands.count(battery), 1)
+            self.assertFalse(self.device.writes)
+
+    def test_failed_verification_never_polls_battery(self):
+        url = editor.ORIGIN.replace("http:", "ws:") + "/live?battery=1"
+        with patch.object(self.device.air, "read", side_effect=TimeoutError), self.assertLogs("mighty_master") as logs:
+            with self.client.websocket_connect(url, headers={"origin": editor.ORIGIN}) as ws:
+                self.assertEqual("Could not verify the amp or preset. Reconnect and try again.", ws.receive_json()["error"])
+        self.assertIn("firmware and preset verification (TimeoutError)", logs.output[0])
+        self.assertFalse(self.device.trace)
 
     def test_panel_frames_and_switch_models(self):
         from preset_transfer import panel_values
@@ -556,7 +660,7 @@ class TransferTest(unittest.TestCase):
                 raise OSError("write dropped")
             await write(uuid,packet,response)
         self.device.write_gatt_char = fail
-        self.assertIn("Output level unknown", self.call(recallChannel=7)["error"])
+        self.assertEqual("Could not verify the amp or preset. Reconnect and try again.", self.call(recallChannel=7)["error"])
         self.assertEqual([tuple(p[3:]) for p in self.device.writes],[(49,6),(81,0)])
 
     def test_physical_recall_no_confirmation_mutes(self):
@@ -628,7 +732,7 @@ class TransferTest(unittest.TestCase):
             if packet[2:4]==bytes([176,49]):
                 raise OSError("switch write failed")
         self.device.write_gatt_char = fail
-        self.assertIn("Output level unknown",self.call(confirmOriginal=token)["error"])
+        self.assertEqual("Could not verify the amp or preset. Reconnect and try again.",self.call(confirmOriginal=token)["error"])
         self.assertEqual([tuple(p[3:]) for p in self.device.writes],[(81,0),(49,6),(81,0)])
 
     def test_physical_channel_notice(self):

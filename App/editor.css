@@ -12,6 +12,16 @@ button.primary{background:var(--gold);border-color:var(--gold);color:#24190e}but
 svg{flex:none;display:block}.wrap{width:min(1410px,93%);margin:auto}
 header{border-bottom:1px solid #292d31;background:#141619}.top{min-height:77px;gap:22px}.identity{font-size:22px;font-weight:700;letter-spacing:-.8px}.identity svg{color:var(--gold);width:33px}
 .device,.eyebrow,h2,#active,#verified,.tag,.status{font:600 12px/1.45 Consolas,monospace;letter-spacing:1.35px;text-transform:uppercase}
+#ampInfo{display:flex;align-items:center;gap:16px;font:600 13px Consolas,monospace;white-space:nowrap;color:var(--dim)}
+#ampInfo span:empty{display:none}
+#ampUsb{margin-left:-6px;color:#ffd166;display:flex;align-items:center}
+#ampUsb[hidden]{display:none}
+#ampBattery{display:flex;align-items:center;gap:7px;color:var(--mint)}
+#ampBattery.low{color:#ff7777}
+#ampBattery.medium{color:#ffd166}
+#ampBattery:before{content:"";width:17px;height:9px;border:1px solid currentColor;border-radius:2px;padding:1px;background:linear-gradient(to right,currentColor var(--charge),transparent var(--charge)) content-box;box-shadow:5px 0 0 -3px currentColor}
+@media(max-width:1150px){.top{gap:10px}.top button{padding-inline:9px}.top .device{padding-left:10px}#ampInfo{gap:10px}}
+@media(max-width:1030px){#openSettings span{display:none}}
 .device{color:var(--dim);border-left:1px solid var(--line);padding-left:21px}.device i{color:#61666b;margin:0 4px}.spacer{flex:1}#verified.ready:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px #7edfc130}
 .line{justify-content:space-between}.titlebar{flex-direction:column;align-items:flex-start;padding:18px 0;gap:8px}
 .presetInfo{min-width:0;max-width:100%}
@@ -180,7 +190,7 @@ h3{font-size:22px;letter-spacing:-.4px}dialog p{margin:14px 0}dialog label{displ
 .masterRow{--accent:var(--mint);grid-area:1/1/4/2;display:grid;justify-items:center;align-content:center;gap:2px;padding-right:22px;border-right:1px solid var(--line);align-self:stretch}
 .masterRow.high{--accent:var(--gold)}
 .masterRow label{font-size:15px;font-weight:600;letter-spacing:.3px}
-#masterDial{width:156px;margin:0 0 -10px;--rot:-67.5deg}
+#masterDial{width:156px;margin:0 0 4px;--rot:-67.5deg}
 #masterDial:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 #master{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ns-resize;touch-action:none;z-index:1}
 #masterValue{position:relative;width:5ch;text-align:center;font-size:22px;line-height:1.15;color:var(--accent);font-weight:650;font-variant-numeric:tabular-nums}

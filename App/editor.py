@@ -1,5 +1,6 @@
 """Loopback QR editor with optional BLE amp audition."""
 import asyncio
+import logging
 import ports
 import anyio
 import ble_probe
@@ -233,13 +234,28 @@ def backup_channel(snapshot, previous_name=None):
     return save(dict(qr=snapshot["qr"], title=title, section="Other", output="Any"))
 
 
+async def amp_usb_present():
+    # Windows retains disconnected entries. Query only present devices.
+    try:
+        from winrt.windows.devices.enumeration import DeviceInformation, DeviceInformationKind
+        query = ('System.ItemNameDisplay:="MIGHTY AIR USB" AND '
+                 'System.Devices.Present:=System.StructuredQueryType.Boolean#True')
+        async with asyncio.timeout(2):
+            devices = await DeviceInformation.find_all_async(query, [], DeviceInformationKind.DEVICE)
+            return any(d.name.upper() == "MIGHTY AIR USB" for d in devices)
+    except Exception:
+        # Optional Windows telemetry must never interrupt amp control.
+        return False
+
+
 @app.websocket("/live")
 async def live(ws: WebSocket):
     if ws.headers.get("origin") != ORIGIN or ws.headers.get("host") != ORIGIN.split("//")[1]:
         await ws.close()
         return
     await ws.accept()
-    incoming = notice = None
+    incoming = notice = usb_check = None
+    stage = "Bluetooth connection"
     try:
         if _amp.locked():
             raise ble_probe.AirError("Another tab is using Mighty Air.")
@@ -277,9 +293,15 @@ async def live(ws: WebSocket):
                     raise ble_probe.AirError("Invalid initial Master.")
                 air.master = ble_probe.check_master(int(initial))
             air.sync_knobs = ws.query_params.get("knobs") == "1"
+            battery_enabled = ws.query_params.get("battery") == "1"
+            last_battery = None
+            usb_enabled = ws.query_params.get("usb") == "1"
+            usb_present = False
+            usb_due = 0
             revision = 0
             external = False
             while True:
+                stage = "firmware and preset verification"
                 saved_channel = remember(*(recalled or await air.read()))
                 switched = recalled is not None
                 recalled = None
@@ -287,10 +309,12 @@ async def live(ws: WebSocket):
                     raise ble_probe.AirError("Channel changed during selection. Read again.")
                 # Wait for the verified destination before raising Level. A plain
                 # probe without a browser Master remains read-only on connect.
+                stage = "Master setup"
                 if air.source_level is None and (initial is not None or requested_channel is not None):
                     await air.set_master(air.master)
                 requested_channel = None
                 # Resolve the automatic target once, before exposing the first snapshot.
+                stage = "startup channel recall"
                 if startup is not None:
                     if startup != saved_channel["channel"] - 1:
                         saved_channel = remember(*await recall(startup, Transfer(air, SLOTS)))
@@ -309,6 +333,7 @@ async def live(ws: WebSocket):
                                     "channelMaster": True, "physicalRecall": True,
                                     "switched": switched, "externalChannel": external})
                 external = False
+                stage = "live control"
                 while air.client.is_connected:
                     air.activity.clear()
                     if air.channel_notice.is_set():
@@ -343,12 +368,31 @@ async def live(ws: WebSocket):
                             revision += 1
                             await ws.send_json({"knobs": values, "channel": snapshot["channel"],
                                                 "knobRevision": revision})
+                    if usb_enabled:
+                        if usb_check is not None and usb_check.done():
+                            present = usb_check.result()
+                            usb_check = None
+                            if present != usb_present:
+                                air.pc_usb_changed(present)
+                                usb_present = present
+                                await ws.send_json({"ampUsb": present})
+                        if usb_check is None and clock() >= usb_due:
+                            usb_due = clock() + 1
+                            usb_check = asyncio.create_task(amp_usb_present())
+                    if battery_enabled:
+                        await air.poll_battery()
+                        if last_battery != air.battery:
+                            last_battery = air.battery
+                            await ws.send_json({"batteryPercent": last_battery})
                     # Wake on physical activity without cancelling a WebSocket read.
                     if incoming is None:
                         incoming = asyncio.create_task(ws.receive_json())
                     if notice is None:
                         notice = asyncio.create_task(air.activity.wait())
-                    done, _ = await asyncio.wait({incoming, notice}, timeout=1,
+                    pending = {incoming, notice}
+                    if usb_check is not None:
+                        pending.add(usb_check)
+                    done, _ = await asyncio.wait(pending, timeout=1,
                                                  return_when=asyncio.FIRST_COMPLETED)
                     if notice in done:
                         notice = None
@@ -470,15 +514,16 @@ async def live(ws: WebSocket):
     except WebSocketDisconnect:
         return
     except Exception as exc:
+        if not isinstance(exc, ble_probe.AirError):
+            logging.getLogger("mighty_master").warning("Live failure during %s (%s)", stage, type(exc).__name__)
         error = str(exc) if isinstance(exc, ble_probe.AirError) else "Could not verify the amp or preset. Reconnect and try again."
-        error += " Output level unknown. Mute the guitar and check the amp."
         try:
             await ws.send_json({"error": error})
             await ws.close()
         except (RuntimeError, WebSocketDisconnect):
             pass
     finally:
-        tasks = [task for task in (incoming, notice) if task is not None]
+        tasks = [task for task in (incoming, notice, usb_check) if task is not None]
         for task in tasks:
             task.cancel()
         if tasks:
@@ -587,7 +632,7 @@ def conversion(qr, choices=None):
 
 SETTINGS = DATA / "settings.json"
 SETTINGS_LOCK = RLock()
-DEFAULTS = dict(autoConnect=False, startupAmpChannel=1, startupMode="default", startupPreset="", lastPreset="",
+DEFAULTS = dict(autoConnect=False, keepPresetOnConnect=False, startupAmpChannel=1, startupMode="default", startupPreset="", lastPreset="",
                 serverPort=ports.DEFAULT_PORT, liveQR=True, knobKeys=False, syncKnobs=True, showTiming=False,
                 master=25, limitMaster=True, favorites=[])
 
