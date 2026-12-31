@@ -653,7 +653,7 @@ $('save').onclick=()=>{
  if(locked())return;
  $('commit').lastChild.textContent=card.imported&&card.adapted?'Save to Adapted':
   card.imported&&card.converted?'Save to Converted':'Save to My presets';
- $('saveerror').textContent='';$('name').value=(card.title+' · '+(card.variant?'LocalAI':'Edit')).slice(0,80);
+ $('saveerror').textContent='';$('name').value=(card.title+' · '+(card.variant?'Variant':'Edit')).slice(0,80);
  $('section').value=presetSection(card);$('output').value=card.output||'Any';
  $('savebox').showModal();$('name').select()
 };

@@ -14,7 +14,7 @@ import base64
 GUITAR = "Epiphone Prophecy Les Paul Custom Plus GX · stock Gibson"
 ALIASES = {"greenday": "green day", "mop": "master of puppets", "мастер оф паппетс": "master of puppets",
            "металлика": "metallica", "грин дей": "green day", "нирвана": "nirvana",
-           "локальный": "localai", "sweet child o mine": "sweet childo mine"}
+           "локальный": "variant", "sweet child o mine": "sweet childo mine"}
 STYLES = {"thrash": "master-of-puppets", "metal": "diezel-vh4-for-metalcore",
           "rock": "jk-crunchy-rock", "clean": "clean-soda", "lead": "sonido-lead",
           "blues": "cold-blues", "rhythm": "jk-crunchy-rock"}
@@ -59,7 +59,7 @@ def find(query, style=""):
         name, artist = norm(c["title"]), norm(c["artist"])
         forms = {name, (artist + " " + name).strip(), norm(c["slug"])}
         if c["variant"]:
-            forms.add("localai")
+            forms.add("variant")
         if artist:
             forms.add(artist)
         if any(f == q or (" " + q + " ") in (" " + f + " ") for f in forms):

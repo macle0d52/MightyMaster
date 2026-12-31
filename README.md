@@ -143,11 +143,31 @@ See [Mightier Amp's MIT license](Mightier-Amp-LICENSE.txt) for the original copy
 
 Special thanks to Mighty Patches for bringing all these presets together in one place. Thanks to the contributors who shared their settings.
 
+## Physical TONE knob MIDI mapping
+
+On Mighty Air firmware 2.3, the physical TONE knob sends different MIDI Control Change (CC) messages depending on the amp model. The table shows the editor mapping and measurements from December 29, 2026. Event counts and observed ranges vary with knob movement and sampling.
+
+| AMP | CC | Mapped control | Events | Raw range | Distinct values |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Deluxe Rvb | 15 | Treble | 201 | 0–127 | 94 |
+| Class A30 | 15 | Treble | 124 | 0–125 | 86 |
+| Dual Rect | 80 | Presence | 109 | 0–127 | 81 |
+| Fireman HBE | 80 | Presence | 155 | 0–127 | 88 |
+| Twin Rvb | 80 | Bright | 169 | 0–127 | 93 |
+| Stageman | 15 | Treble | 169 | 0–127 | 86 |
+| AGL | 80 | MidFreq | 164 | 0–127 | 86 |
+| Starlift | 14 | Middle | 166 | 0–127 | 90 |
+| MLD | 80 | MidFreq | 160 | 0–125 | 90 |
+| Jazz Clean | 80 | Bright | 170 | 0–127 | 94 |
+| Brit 800 | 80 | Presence | 163 | 0–127 | 87 |
+| 1987 X 50 | 80 | Presence | 159 | 0–127 | 91 |
+| DIE VH4 | 80 | Presence | 168 | 0–127 | 93 |
+
+For Twin Rvb and Jazz Clean, the editor treats CC80 values 0–63 as Bright off and 64–127 as on. This midpoint is an estimate. The measurements capture MIDI messages and do not establish the exact switching threshold in MightyAmp.
+
 ## Developer checks
 
 The source checkout excludes `Runtime` and `Data`. Download the [Windows x64 release ZIP](https://github.com/macle0d52/MightyMaster/releases/latest) for the bundled Python runtime and offline preset catalog.
-
-See the [TONE measurements for all 13 models](TONE_SWEEP.md).
 
 Use the development checkout with browser dependencies and test fixtures. The portable release omits these files. Run these commands from the project root in PowerShell.
 

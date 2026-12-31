@@ -8,3 +8,5 @@ __pycache__/
 .env
 /PROJECT_STATUS.md
 /ROADMAP.md
+/AGENTS.md
+/TONE_SWEEP.md

@@ -19,7 +19,7 @@ class SaveRejected(AirError):
     """A rejected save before any channel selection or write."""
 
 
-# Physical TONE routing on Mighty Air 2.3. See TONE_SWEEP.md.
+# Physical TONE routing on Mighty Air 2.3. See the physical TONE knob MIDI mapping in README.md.
 TONE_BY_MODEL = {
     "Deluxe Rvb": 15, "Class A30": 15, "Stageman": 15,
     "Starlift": 14,
