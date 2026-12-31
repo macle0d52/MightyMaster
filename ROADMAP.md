@@ -37,8 +37,6 @@ saving and reloading. Master of Puppets defaults to Rhythm.
   Existing cards retain their original URLs.
 - Keep Bright at the estimated 63/64 boundary on Twin Rvb and Jazz Clean.
   Measure the exact threshold and hysteresis if needed. See TONE_SWEEP.md.
-- Before wider distribution, review third-party rights and prepare a
-  sample catalog without personal material. Keep private builds local.
 
 ## Future device support
 

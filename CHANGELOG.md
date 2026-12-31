@@ -3,8 +3,8 @@
 ## 1.0.0 · 2026-12-31
 
 First numbered portable release for Windows x64 and NUX Mighty Air V2.
-The personal ZIP includes the offline catalog and
-Python runtime. Keep this package private.
+The Windows ZIP includes the Python runtime and 77 editable presets.
+See PRESET-SOURCES.txt in the ZIP for sources and contributor credits.
 
 ### December 31 rebuild
 

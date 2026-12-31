@@ -145,7 +145,7 @@ Special thanks to Mighty Patches for bringing all these presets together in one 
 
 ## Developer checks
 
-Git excludes `Runtime` and `Data`. A source checkout alone lacks the local catalog and runtime. Review third-party content before redistribution.
+The source checkout excludes `Runtime` and `Data`. Download the [Windows x64 release ZIP](https://github.com/macle0d52/MightyMaster/releases/latest) for the bundled Python runtime and offline preset catalog.
 
 See the [TONE measurements for all 13 models](TONE_SWEEP.md).
 
