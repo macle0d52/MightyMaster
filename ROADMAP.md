@@ -1,8 +1,8 @@
 # Mighty Master roadmap
 
-Windows x64 desktop · NUX Mighty Air V2 · 2026-12-30
+Windows x64 desktop · NUX Mighty Air V2 · 2026-12-31
 
-## 1.0.0 scope
+## 1.0.1 scope
 
 The portable editor runs independently on loopback, default port 8769.
 See README.md for installation and rollback and CHANGELOG.md for release notes.

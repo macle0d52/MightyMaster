@@ -1,9 +1,10 @@
 # Mighty Master release notes
 
-## Unreleased
+## 1.0.1 · 2026-12-31
 
 - Choose Newest or A-Z across all preset library tabs. The browser remembers
   the selection. Presets without a creation date appear last under Newest.
+- Removed leading numbers from 11 bundled preset titles. All 77 sounds are unchanged.
 
 ## 1.0.0 · 2026-12-31
 
