@@ -33,7 +33,6 @@ Python runtime. Keep this package private.
 - Auto connect recalls physical channel 1 by default. Startup amp channel
   offers channels 1–7 or Current channel. Manual Connect keeps the active slot.
 - Configurable startup preset and server port.
-- Direct links to individual presets.
 
 ### Upgrade
 

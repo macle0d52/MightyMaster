@@ -41,10 +41,9 @@ If the amp is unavailable, the local startup preset stays open. To change this f
 
 Enable this option in Settings to keep the open preset, unsaved edits and undo history on manual connection. With Auto connect, both startup selectors are available. The amp uses the startup channel and the editor keeps its startup preset. Master still applies. Your draft stays separate from the amp until you choose **Send to Amp**. Choose **Read current channel** to load the saved channel instead. Channel switches work as before. This option is off by default.
 
-### Manual connections and direct links
+### Manual connection
 
-- **Connect** always uses the current amp channel, including a manual retry after a failed connection.
-- Direct preset links open the requested preset. Direct links and embedded cards skip automatic connection. Embedded cards do not change your startup selection.
+**Connect** always uses the current amp channel, including a manual retry after a failed connection.
 
 **Volume caution.** Keep the amp volume low. Switching physical channels or using **Save to Amp** can briefly expose the stored Level even when Master is at zero.
 
