@@ -124,6 +124,10 @@ def check_auto_connect(browser, path):
         page.goto(editor.ORIGIN+route)
         page.wait_for_function("()=>card && !saving")
     launch()
+    assert page.is_visible("#appVersion")
+    version = page.inner_text("#appVersion")
+    assert version.startswith("v") and "Mighty Master " + version[1:] + " " in (
+        Path(__file__).with_name("editor.html").read_text("utf8"))
     assert not page.evaluate("attempts")
     page.click("#openSettings")
     assert not page.is_checked("#autoConnect")
@@ -200,7 +204,7 @@ def check_auto_connect(browser, path):
         page.hover("#ampBattery")
         assert page.get_attribute("#ampBattery", "title") == (
             "The battery level may read higher than it actually is while charging.")
-    for width in (930, 1024, 1280, 1920):
+    for width in (930, 1024, 1031, 1151, 1201, 1280, 1920):
         page.set_viewport_size(dict(width=width, height=900))
         assert page.evaluate("""() => {
             const bar=document.querySelector('.top'), info=document.querySelector('#ampInfo');
@@ -209,6 +213,7 @@ def check_auto_connect(browser, path):
         }"""), width
     page.evaluate("reply({error:'Bluetooth disconnected.'})")
     assert page.inner_text("#connection") == "Bluetooth disconnected."
+    assert page.is_visible("#appVersion")
     assert page.is_hidden("#ampUsb")
     assert not page.inner_text("#ampInfo").strip()
     assert json.loads(path.read_text())["startupPreset"]=="jk-crunchy-rock"

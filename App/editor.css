@@ -12,6 +12,13 @@ button.primary{background:var(--gold);border-color:var(--gold);color:#24190e}but
 svg{flex:none;display:block}.wrap{width:min(1410px,93%);margin:auto}
 header{border-bottom:1px solid #292d31;background:#141619}.top{min-height:77px;gap:22px}.identity{font-size:22px;font-weight:700;letter-spacing:-.8px}.identity svg{color:var(--gold);width:33px}
 .device,.eyebrow,h2,#active,#verified,.tag,.status{font:600 12px/1.45 Consolas,monospace;letter-spacing:1.35px;text-transform:uppercase}
+.identity{white-space:nowrap}
+#appVersion{font:600 12px/1.3 Consolas,monospace;letter-spacing:0;color:var(--dim)}
+@media(max-width:1200px){
+ .identity{display:grid;grid-template-columns:auto auto;row-gap:0;line-height:1.15}
+ .identity svg{grid-row:1/3}
+ #appVersion{grid-column:2}
+}
 #ampInfo{display:flex;align-items:center;gap:16px;font:600 13px Consolas,monospace;white-space:nowrap;color:var(--dim)}
 #ampInfo span:empty{display:none}
 #ampUsb{margin-left:-6px;color:#ffd166;display:flex;align-items:center}
