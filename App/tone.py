@@ -3,13 +3,11 @@ import hashlib
 import html
 from datetime import datetime, timezone
 
-# BEGIN LOCAL IMPORTS
 from air import DATA, EFX, AMPS, CABS, MOD, DELAY, REVERB, catalog, unpack, decode, PREFIX
 from build import render
 import re
 import json
 import base64
-# END LOCAL IMPORTS
 
 GUITAR = "Epiphone Prophecy Les Paul Custom Plus GX · stock Gibson"
 ALIASES = {"greenday": "green day", "mop": "master of puppets", "мастер оф паппетс": "master of puppets",

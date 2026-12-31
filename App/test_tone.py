@@ -1,5 +1,4 @@
 """Offline Mighty Master acceptance tests. No writes to the owner journal."""
-import asyncio
 import base64
 import hashlib
 import io
@@ -11,9 +10,7 @@ from unittest.mock import patch
 
 import tone
 from air import catalog, unpack
-from bundle import bundle
 from compare_qr import read_qr
-from webui import Tools
 from test_native_qr import early_fixture
 
 
@@ -36,12 +33,15 @@ class ToneTest(unittest.TestCase):
 
     def test_song_variants(self):
         for query in ("Numb, Pink Floyd", "Pink Floyd Numb", "Comfortably Numb", "Numb"):
-            result = asyncio.run(Tools().tone_lookup(query, "rock"))
-            self.assertEqual(result["match"], "related" if query == "Numb" else "exact")
-            self.assertEqual(set(result["show_both_refs"]), set(tone.NUMB_SOLOS))
-            self.assertTrue(all(c["artist"] == "Pink Floyd" for c in result["candidates"]))
-        self.assertNotIn("show_both_refs", asyncio.run(Tools().tone_lookup("Linkin Park Numb")))
-        self.assertNotIn("show_both_refs", asyncio.run(Tools().tone_lookup("Master of Puppets")))
+            match, cards = tone.find(query, "rock")
+            self.assertEqual(match, "related" if query == "Numb" else "exact")
+            self.assertCountEqual([c["slug"] for c in cards], tone.NUMB_SOLOS)
+            for card in cards:
+                summary = tone.summary(card)
+                self.assertEqual(summary["artist"], "Pink Floyd")
+                self.assertEqual(summary["song"], "Comfortably Numb")
+        self.assertEqual(tone.find("Linkin Park Numb"), ("missing", []))
+        self.assertEqual([c["slug"] for c in tone.find("Master of Puppets")[1]], ["master-of-puppets"])
 
     def test_community_catalog(self):
         self.assertEqual(len(catalog()), 77)
@@ -109,7 +109,8 @@ class ToneTest(unittest.TestCase):
             self.assertNotIn(b"action=", tone.card_result("mesa-jz")[0].body)
 
     def test_embed(self):
-        doc, info = asyncio.run(Tools().tone_adjust("master-of-puppets","bass",38,"speakers"))
+        doc, info = tone.card_result("master-of-puppets~bass38", "speakers")
+        self.assertEqual(info["ref"], "master-of-puppets~bass38")
         self.assertIn(b'iframe:height', doc.body)
         self.assertIn(b'ResizeObserver', doc.body)
         png = re.search('base64,([^"]+)',doc.body.decode())[1]
@@ -121,12 +122,12 @@ class ToneTest(unittest.TestCase):
     def test_log(self):
         ref = "master-of-puppets~bass38"
         def record(text,output="speakers",score=4):
-            return asyncio.run(Tools().tone_save(ref,output,"бас ровнее","rhythm","bridge",score,
-                                                 [{"role":"user","content":text}],{}))
+            return tone.remember(ref, output, "бас ровнее", "rhythm", "bridge", score,
+                                 [{"role": "user", "content": text}], {})
         with tempfile.TemporaryDirectory() as folder, patch.object(tone,"DATA",Path(folder)):
             for msg in ("бас ровнее", "Не сохраняй, бас ровнее", "Запиши другую фразу 4/5",
                         "Сохрани бас ровнее", "Сохрани наушники, бас ровнее 4/5"):
-                self.assertIn("error",record(msg))
+                self.assertRaises(ValueError, record, msg)
             self.assertFalse(list(Path(folder).rglob("*.json")))
             msg = "Запиши отзыв, динамики, бас ровнее, 4/5"
             self.assertEqual(record(msg)["status"],"saved")
@@ -134,13 +135,7 @@ class ToneTest(unittest.TestCase):
             self.assertEqual(len(tone.notes(ref,"speakers")),1)
             self.assertFalse(tone.notes(ref,"hd650"))
             self.assertFalse(tone.notes("master-of-puppets","speakers"))
-            self.assertIn("error",record(msg,"../bad"))
-
-    def test_bundle(self):
-        namespace = {}
-        exec(bundle(), namespace)
-        self.assertEqual(namespace["DATA"],tone.DATA)
-        self.assertEqual(namespace["resolve"]("master-of-puppets~bass38"),tone.resolve("master-of-puppets~bass38"))
+            self.assertRaises(ValueError, record, msg, "../bad")
 
     def test_english_ui_and_bilingual_input(self):
         for topic in ("компрессор", "T Screamer", "гейт", *tone.GUIDE):
@@ -153,8 +148,8 @@ class ToneTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, patch.object(tone, "DATA", Path(folder)):
             for msg, note in (("Please save my speaker feedback, tighter bass, 4 out of 5", "tighter bass"),
                               ("Запиши отзыв, динамики, бас плотнее, 4 из 5", "бас плотнее")):
-                result = asyncio.run(Tools().tone_save("master-of-puppets", "speakers", note, rating=4,
-                    __messages__=[{"role":"user", "content":msg}]))
+                result = tone.remember("master-of-puppets", "speakers", note, "unknown", "unknown", 4,
+                                       [{"role": "user", "content": msg}], {})
                 self.assertEqual(result["status"], "saved")
                 self.assertNotRegex(str(result), "[а-яА-ЯёЁ]")
             self.assertEqual({n["note"] for n in tone.notes("master-of-puppets", "speakers")},

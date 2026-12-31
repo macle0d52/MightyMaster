@@ -177,11 +177,11 @@ Set-Location App
 ..\Runtime\python.exe -E -s -B -m unittest discover
 ```
 
-With the editor running and Chrome installed, run each `check_*.py` file from `App` with the same interpreter. These checks use Playwright, temporary storage for changes and simulated device traffic. The QR conversion check uses four local QR codes in `Data/BrowserFixtures`.
-
-The compatibility helpers `webui.py` and `bundle.py` are retained for regression tests only.
+The tone tests exercise preset lookup, QR rendering and listening notes directly. Journal tests use temporary storage.
 
 ## Browser checks on Windows
+
+These checks use Playwright and simulated device traffic. The QR conversion check requires four local QR codes in `Data/BrowserFixtures`.
 
 From the development folder, run `Runtime\python.exe -I -B App\run_browser_checks.py check_settings check_transfer` with the browser test dependencies and Chrome installed. Supply one or more check module names without the .py extension.
 
