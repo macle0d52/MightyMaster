@@ -7,3 +7,4 @@ __pycache__/
 *.log
 .env
 /PROJECT_STATUS.md
+/ROADMAP.md
