@@ -5,10 +5,10 @@ from playwright.sync_api import sync_playwright
 from test_native_qr import NATIVE
 from pathlib import Path
 import json
-import sys
+import argparse
 
 
-def check(browser, width):
+def check(browser, width, screenshots=None):
     p=isolated_page(browser, viewport={"width":width,"height":830})
     p.set_default_timeout(4500)
     errors=[]
@@ -185,8 +185,8 @@ def check(browser, width):
         p.click("#gearPeek button")
     assert p.locator("#gearList button").count()==61
     p.wait_for_timeout(180)
-    if len(sys.argv)>1:
-        p.locator("#gearBook").screenshot(path=str(Path(sys.argv[1])/f"book{width}.png"))
+    if screenshots is not None:
+        p.locator("#gearBook").screenshot(path=str(screenshots / f"book{width}.png"))
     assert p.evaluate("document.documentElement.scrollWidth===Math.max(930,document.documentElement.clientWidth)")
     assert p.evaluate("document.getElementById('gearEntry').scrollWidth<=document.getElementById('gearEntry').clientWidth")
     p.fill("#gearSearch","Marshall JCM800")
@@ -238,8 +238,11 @@ def check(browser, width):
 
 
 if __name__=="__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("screenshots", nargs="?", type=Path)
+    args = parser.parse_args()
     with sync_playwright() as pw:
         b=pw.chromium.launch(channel="chrome",headless=True)
         for w in (1280,390,820):
-            check(b,w)
+            check(b, w, args.screenshots)
         b.close()

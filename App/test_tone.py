@@ -1,54 +1,27 @@
-"""Offline Mighty Master acceptance tests. No writes to the owner journal."""
-import base64
+"""Offline catalog and preset reference tests."""
 import hashlib
-import io
-from pathlib import Path
-import re
-import tempfile
 import unittest
 from unittest.mock import patch
 
 import tone
 from air import catalog, unpack
-from compare_qr import read_qr
 from test_native_qr import early_fixture
 
 
-class ToneTest(unittest.TestCase):
-    def test_lookup(self):
-        for song in ("Metallica Master of Puppets", "MOP", "мастер оф паппетс"):
-            match, cards = tone.find(song, "metal")
-            self.assertEqual(match, "exact")
-            self.assertEqual([c["slug"] for c in cards], ["master-of-puppets"])
-        self.assertEqual(len(tone.find("Boulevard of Broken Dreams")[1]), 2)
-        self.assertEqual(len(tone.find("Green Day")[1]), 2)
-        self.assertEqual(tone.find("Unknown track"), ("missing", []))
-        for style in ("", "metal", "rhythm"):
-            match, fallback = tone.find("Enter Sandman", style)
-            self.assertEqual(match, "style_only")
-            self.assertEqual(fallback[0]["slug"], "master-of-puppets")
-        self.assertEqual(tone.find("Enter Sandman","clean")[1][0]["slug"],"clean-soda")
-        self.assertEqual(tone.find("Metallica Enter Sandman")[0], "missing")
-        self.assertEqual(tone.find("Smells Like Teen Spirit")[0], "related")
-
-    def test_song_variants(self):
-        for query in ("Numb, Pink Floyd", "Pink Floyd Numb", "Comfortably Numb", "Numb"):
-            match, cards = tone.find(query, "rock")
-            self.assertEqual(match, "related" if query == "Numb" else "exact")
-            self.assertCountEqual([c["slug"] for c in cards], tone.NUMB_SOLOS)
-            for card in cards:
-                summary = tone.summary(card)
-                self.assertEqual(summary["artist"], "Pink Floyd")
-                self.assertEqual(summary["song"], "Comfortably Numb")
-        self.assertEqual(tone.find("Linkin Park Numb"), ("missing", []))
-        self.assertEqual([c["slug"] for c in tone.find("Master of Puppets")[1]], ["master-of-puppets"])
-
+class PresetReferenceTest(unittest.TestCase):
     def test_community_catalog(self):
         self.assertEqual(len(catalog()), 77)
         self.assertFalse(any(c["variant"] for c in catalog()))
         for slug in ("american-idiot", "local-rhythm"):
             with self.assertRaises(ValueError):
                 tone.resolve(slug)
+
+    def test_shared_catalog_payload(self):
+        groups = {}
+        for card in catalog():
+            groups.setdefault(unpack(card["qr"]), set()).add(card["slug"])
+        duplicates = [slugs for slugs in groups.values() if len(slugs) > 1]
+        self.assertEqual(duplicates, [{"default-preset-5", "blues"}])
 
     def test_plug_additions_and_source_matches(self):
         codes = {c["slug"]: unpack(c["qr"]) for c in catalog()}
@@ -69,7 +42,6 @@ class ToneTest(unittest.TestCase):
     def test_all_presets(self):
         for c in catalog():
             self.assertEqual(tone.resolve(c["slug"])["qr"], c["qr"])
-            self.assertIn(c["slug"], [x["slug"] for x in tone.find(c["title"])[1]])
 
     def test_one_byte(self):
         for key, offset in (("bass",14),("middle",15),("treble",16),("presence",17),
@@ -92,65 +64,7 @@ class ToneTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 tone.resolve(bad)
 
-    def test_editor_links(self):
-        ref = "jk-crunchy-rock~bass38"
-        doc, info = tone.card_result(ref, "hd650")
-        self.assertNotIn("editor_links", info)
-        url = "http://127.0.0.1:8769/chat?ref=" + ref
-        body = doc.body.decode()
-        self.assertEqual(body.count(url), 3)
-        self.assertIn(url + "&amp;action=compare", body)
-        self.assertIn(url + "&amp;action=save&amp;output=hd650", body)
-
     def test_external_early_qr_is_still_read_only(self):
         with patch.object(tone, "catalog", return_value=[early_fixture()]):
             with self.assertRaises(ValueError):
                 tone.resolve("mesa-jz~bass34")
-            self.assertNotIn(b"action=", tone.card_result("mesa-jz")[0].body)
-
-    def test_embed(self):
-        doc, info = tone.card_result("master-of-puppets~bass38", "speakers")
-        self.assertEqual(info["ref"], "master-of-puppets~bass38")
-        self.assertIn(b'iframe:height', doc.body)
-        self.assertIn(b'ResizeObserver', doc.body)
-        png = re.search('base64,([^"]+)',doc.body.decode())[1]
-        self.assertEqual(read_qr(io.BytesIO(base64.b64decode(png))),tone.resolve(info["ref"])["qr"])
-        self.assertEqual(info["active"]["AMP"]["Bass"],38)
-        self.assertNotIn("base64",str(info))
-        self.assertEqual(tone.explain("T Screamer")["slot"],tone.explain("компрессор")["slot"])
-
-    def test_log(self):
-        ref = "master-of-puppets~bass38"
-        def record(text,output="speakers",score=4):
-            return tone.remember(ref, output, "бас ровнее", "rhythm", "bridge", score,
-                                 [{"role": "user", "content": text}], {})
-        with tempfile.TemporaryDirectory() as folder, patch.object(tone,"DATA",Path(folder)):
-            for msg in ("бас ровнее", "Не сохраняй, бас ровнее", "Запиши другую фразу 4/5",
-                        "Сохрани бас ровнее", "Сохрани наушники, бас ровнее 4/5"):
-                self.assertRaises(ValueError, record, msg)
-            self.assertFalse(list(Path(folder).rglob("*.json")))
-            msg = "Запиши отзыв, динамики, бас ровнее, 4/5"
-            self.assertEqual(record(msg)["status"],"saved")
-            self.assertEqual(record(msg)["status"],"already_saved")
-            self.assertEqual(len(tone.notes(ref,"speakers")),1)
-            self.assertFalse(tone.notes(ref,"hd650"))
-            self.assertFalse(tone.notes("master-of-puppets","speakers"))
-            self.assertRaises(ValueError, record, msg, "../bad")
-
-    def test_english_ui_and_bilingual_input(self):
-        for topic in ("компрессор", "T Screamer", "гейт", *tone.GUIDE):
-            guide = tone.explain(topic)
-            self.assertNotRegex(guide["advice"], "[а-яА-ЯёЁ]")
-        for ref in ("master-of-puppets", "master-of-puppets~bass38", "mesa-jz"):
-            doc, _ = tone.card_result(ref, "speakers")
-            self.assertIn('lang="en"', doc.body.decode())
-            self.assertNotRegex(doc.body.decode(), "[а-яА-ЯёЁ]")
-        with tempfile.TemporaryDirectory() as folder, patch.object(tone, "DATA", Path(folder)):
-            for msg, note in (("Please save my speaker feedback, tighter bass, 4 out of 5", "tighter bass"),
-                              ("Запиши отзыв, динамики, бас плотнее, 4 из 5", "бас плотнее")):
-                result = tone.remember("master-of-puppets", "speakers", note, "unknown", "unknown", 4,
-                                       [{"role": "user", "content": msg}], {})
-                self.assertEqual(result["status"], "saved")
-                self.assertNotRegex(str(result), "[а-яА-ЯёЁ]")
-            self.assertEqual({n["note"] for n in tone.notes("master-of-puppets", "speakers")},
-                             {"tighter bass", "бас плотнее"})

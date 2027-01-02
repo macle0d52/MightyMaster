@@ -60,8 +60,14 @@ if __name__ == "__main__":
     checks = {p.stem: p for p in Path(__file__).resolve().parent.glob("check_*.py")}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checks", choices=sorted(checks), nargs="+")
-    for name in parser.parse_args().checks:
+    parser.add_argument("--gear-screenshots", type=Path, metavar="DIR")
+    args = parser.parse_args()
+    for name in args.checks:
         with test_server() as origin:
             print(f"{name} at {origin}", flush=True)
-            runpy.run_path(str(checks[name]), run_name="__main__")
+            argv = [str(checks[name])]
+            if name == "check_gear" and args.gear_screenshots is not None:
+                argv.append(str(args.gear_screenshots))
+            with patch.object(sys, "argv", argv):
+                runpy.run_path(argv[0], run_name="__main__")
         print("Test server stopped", flush=True)

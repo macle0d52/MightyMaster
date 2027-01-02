@@ -1,8 +1,6 @@
 """Mighty Air BLE MIDI transport. The command-line probe only reads."""
 import asyncio
-import sys
 from contextlib import asynccontextmanager
-from pathlib import Path
 from time import perf_counter
 
 NAME = "NUX MIGHTY AIR MIDI"

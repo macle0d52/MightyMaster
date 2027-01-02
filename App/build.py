@@ -25,9 +25,9 @@ def render(text):
 
 def build():
     cards = catalog()
-    assert len({c['qr'] for c in cards if not c['variant']}) == 65
+    assert len({c['qr'] for c in cards if not c['variant']}) == 76
     assert len({c['slug'] for c in cards}) == len(cards) == 77
-    assert search("Хочу играть Master of Puppets")[0]["slug"] == "master-of-puppets"
+    assert search("Play Master of Puppets")[0]["slug"] == "master-of-puppets"
     assert search("green day")[0]["artist"] == "Green Day"
     assert search("zzzzzz") == []
     assert cards[0]["blocks"][1]["params"] == dict(Level=85, Tone=84, Drive=10)

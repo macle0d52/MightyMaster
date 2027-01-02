@@ -177,12 +177,14 @@ Set-Location App
 ..\Runtime\python.exe -E -s -B -m unittest discover
 ```
 
-The tone tests exercise preset lookup, QR rendering and listening notes directly. Journal tests use temporary storage.
+The preset reference tests verify catalog QR payloads, single-control edits and rejection of invalid or unsupported edits.
 
 ## Browser checks on Windows
 
 These checks use Playwright and simulated device traffic. The QR conversion check requires four local QR codes in `Data/BrowserFixtures`.
 
 From the development folder, run `Runtime\python.exe -I -B App\run_browser_checks.py check_settings check_transfer` with the browser test dependencies and Chrome installed. Supply one or more check module names without the .py extension.
+
+To capture Gear Book screenshots, include `check_gear --gear-screenshots DIR`. By default the checks save no Gear Book screenshots.
 
 The runner starts a loopback server inside the test process on a temporary port for each check. It uses temporary settings and saved presets, blocks real BLE connections and leaves the regular runtime marker alone. A failed check still requests shutdown and waits up to five seconds for the server thread. Use this runner for browser tests instead of launching a separate copy of the application.

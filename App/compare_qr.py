@@ -1,6 +1,5 @@
 """Inspect one local export. Read the clipboard only when explicitly requested."""
 import sys
-from pathlib import Path
 
 import cv2
 import numpy as np
