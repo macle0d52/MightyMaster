@@ -2,7 +2,7 @@
 
 Mighty Master is a portable browser editor for NUX Mighty Air V2 on Windows x64. The ZIP includes Python 3.12.16 and all runtime dependencies. You can edit presets offline. Connecting to the amp requires a compatible Bluetooth adapter.
 
-![Mighty Master connected to a NUX Mighty Air, showing channel 7, the signal chain, Dual Rect controls and the preset QR code](./mighty_master.png)
+![Mighty Master v1.0.2 with a simulated NUX Mighty Air connection, showing channel 7, the signal chain, Dual Rect controls and the preset QR code](./mighty_master.png)
 
 ## Start and stop the editor
 
