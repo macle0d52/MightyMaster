@@ -502,6 +502,14 @@ def check(page, ws, device):
     page.click("#saveAmp")
     page.wait_for_selector("#ampConfirm")
     assert "channel 5" in page.inner_text("#ampDestination")
+    assert page.inner_text("#ampCountdown") == "Confirm within 60 seconds."
+    page.get_by_text("Confirm within 59 seconds.", exact=True).wait_for()
+    # Advance only the browser clock. The server ticket is still valid.
+    page.evaluate("window.realNow=Date.now; Date.now=()=>window.realNow()+61000")
+    page.wait_for_selector("#writeAmp:disabled")
+    assert "expired" in page.inner_text("#ampCountdown")
+    assert SAVE not in device.writes
+    page.evaluate("Date.now=window.realNow; delete window.realNow")
     details = page.inner_text("#ampDetails")
     assert details.startswith(original_title + " · ") and " / " in details
     assert "Save Level" not in details and "Playback Master" not in details
@@ -509,6 +517,8 @@ def check(page, ws, device):
     page.click("#savePicker button:nth-child(7)")
     page.wait_for_selector("#savePicker[data-channel='7']")
     assert "Death Trash Tone" in page.inner_text("#previousSound")
+    assert page.is_enabled("#writeAmp")
+    assert page.inner_text("#ampCountdown") == "Confirm within 60 seconds."
     page.click("#savePicker button:nth-child(2)")
     page.wait_for_selector("#savePicker[data-channel='2']")
     assert "channel 2" in page.inner_text("#ampDestination")

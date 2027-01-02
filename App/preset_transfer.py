@@ -12,6 +12,7 @@ ENABLE = (22, 84, None, None, 56, 28, 36)
 PARAMS = ({3:23, 4:24}, {7:21, 8:17, 9:10}, {12:79, 13:81, 14:13, 15:14, 16:15, 17:80},
           {20:11}, {23:51, 24:52, 25:55}, {28:30, 29:31, 30:85}, {33:86, 34:87, 35:34})
 RAW = {"Type", "Mode", "Boost", "Bright", "Contour"}
+CONFIRM_SECONDS = 60
 SAVE = bytes([128,128,176,127,126])
 
 
@@ -192,7 +193,7 @@ class Transfer:
         if self.target is None or self.target != data:
             raise AirError("Send this version to the amp before saving.")
         token = secrets.token_urlsafe(24)
-        self.ticket = (token, time.monotonic()+60, data, self.air.master, destination or self.baseline)
+        self.ticket = (token, time.monotonic()+CONFIRM_SECONDS, data, self.air.master, destination or self.baseline)
         return token
 
     async def commit(self, token, backup):

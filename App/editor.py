@@ -5,7 +5,7 @@ import ports
 import anyio
 import ble_probe
 import gear
-from preset_transfer import Transfer, SaveRejected, panel_values
+from preset_transfer import CONFIRM_SECONDS, Transfer, SaveRejected, panel_values
 import base64
 import hashlib
 import secrets
@@ -464,8 +464,9 @@ async def live(ws: WebSocket):
                             destination = (index, await air.read_channel(index))
                             await transfer.guard()
                         previous = channel_card(*destination)
+                        expires = datetime.now(timezone.utc).timestamp() + CONFIRM_SECONDS
                         token = transfer.prepare(validate(message["prepare"]), destination)
-                        await ws.send_json({"ticket": token, "channel": index + 1,
+                        await ws.send_json({"ticket": token, "channel": index + 1, "expiresAtMs": int(expires * 1000),
                                             "previousAmp": previous["amp"], "previousCab": previous["cab"], "previousQR": previous["qr"],
                                             "master": air.master, "storedLevel": transfer.storage_target()[13], "originalLevelSave": True,
                                             "amp": current["amp"], "cab": current["cab"]})

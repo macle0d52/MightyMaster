@@ -1088,7 +1088,18 @@ function liveControl(settings){
   if(showTiming.checked&&flight.start!==null)reportTiming(msg);
   flight=null;sync();flush()
  }
+ let countdownTimer, expiresAt;
+ function updateCountdown(){
+  const remaining=expiresAt-Date.now();
+  const seconds=Math.ceil(remaining/1000);
+  $('writeAmp').disabled=remaining<=0;
+  $('ampCountdown').textContent=remaining>0
+   ? 'Confirm within '+seconds+(seconds===1?' second.':' seconds.')
+   : 'Confirmation expired. Cancel and reopen Save to Amp.';
+  if(remaining>0)countdownTimer=setTimeout(updateCountdown,remaining-(seconds-1)*1000)
+ }
  function finish(){
+  clearTimeout(countdownTimer);
   operation='';ticket=null;wait.close();confirmAmp.close()
  }
  function transact(message,label){
@@ -1105,7 +1116,7 @@ function liveControl(settings){
   finish()
  };
  $('writeAmp').onclick=()=>{
-  if(!ticket)return;
+  if(!ticket||Date.now()>=expiresAt)return;
   try{
    sessionStorage.setItem(recoveryKey,JSON.stringify({title:card.title,artist:card.artist,qr:encode(draft)}))
   }catch{notify('Draft recovery unavailable. Keep this tab open.')}
@@ -1454,6 +1465,8 @@ function liveControl(settings){
      (ticket.previousName?ticket.previousName+' · ':'')+msg.previousAmp+' / '+msg.previousCab:'';
     $('ampDestination').textContent='Overwrite NUX channel '+msg.channel+'?';
     $('ampDetails').textContent=card.title+' · '+msg.amp+' / '+msg.cab;
+    expiresAt=msg.expiresAtMs??Date.now()+60000;
+    updateCountdown();
     confirmAmp.showModal();$('cancelAmp').focus();return
    }
    if(msg.applied){
