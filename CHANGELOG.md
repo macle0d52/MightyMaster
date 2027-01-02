@@ -1,5 +1,12 @@
 # Mighty Master release notes
 
+## 1.0.2 · 2027-01-02
+
+- Save to Amp now counts down the 60 seconds available to confirm a channel overwrite. When time runs out, the overwrite button is disabled. Choosing another channel starts a new countdown.
+- Save as now suggests "Variant" for edited variants. Existing preset names and all 77 bundled sounds are unchanged.
+- Documented the physical TONE knob MIDI mapping in the repository README.
+- Removed unused chat integration code, corrected the offline catalog check and made Gear Book screenshots optional in browser tests.
+
 ## 1.0.1 · 2026-12-31
 
 - Choose Newest or A-Z across all preset library tabs. The browser remembers
